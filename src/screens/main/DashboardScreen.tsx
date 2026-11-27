@@ -4,6 +4,7 @@ import { Button, Chip, IconButton, Text } from 'react-native-paper';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useQuery } from '@tanstack/react-query';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { AppStackParamList, MainTabParamList } from '../../navigation/types';
 import { ScreenContainer } from '../../components/ScreenContainer';
@@ -13,8 +14,10 @@ import { OfflineBanner } from '../../components/common/OfflineBanner';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import { useAppModeStore } from '../../store/useAppModeStore';
 import { useBackendHealth, ConnectionStatus } from '../../hooks/useBackendHealth';
+import { dashboardApi, DashboardSummary } from '../../api/endpoints/dashboard.api';
 import { MOCK_DASHBOARD_OVERVIEW } from '../../features/dashboard/dashboard.mock';
 import { ENV } from '../../config/env';
+import { ApiError } from '../../types/contracts';
 import { theme } from '../../theme';
 
 type Props = CompositeScreenProps<
@@ -59,11 +62,25 @@ export function DashboardScreen({ navigation }: Props) {
 
   const { status, error, retry } = useBackendHealth();
   const meta = STATUS_META[status];
-  const overview = MOCK_DASHBOARD_OVERVIEW;
+
+  const summaryQuery = useQuery<DashboardSummary, ApiError>({
+    queryKey: ['dashboard-summary'],
+    queryFn: dashboardApi.getSummary,
+    enabled: !previewMode && status === 'connected',
+  });
+
+  const pendingCount = previewMode
+    ? MOCK_DASHBOARD_OVERVIEW.pendingSuggestions
+    : summaryQuery.data?.pending_suggestions ?? 0;
+  const alarmsCount = previewMode
+    ? MOCK_DASHBOARD_OVERVIEW.upcomingAlarms
+    : summaryQuery.data?.upcoming_alarms ?? 0;
+  const memoriesCount = previewMode
+    ? MOCK_DASHBOARD_OVERVIEW.recentMemoriesCount
+    : summaryQuery.data?.recent_memories_count ?? 0;
 
   return (
     <ScreenContainer>
-      {/* Header & Settings Access */}
       <View style={styles.headerRow}>
         <View style={styles.headerText}>
           <Text style={styles.greeting}>
@@ -82,7 +99,6 @@ export function DashboardScreen({ navigation }: Props) {
         />
       </View>
 
-      {/* Backend Connection Status Strip */}
       <SurfaceCard style={styles.statusCard}>
         <View style={styles.rowBetween}>
           <View style={styles.statusLeft}>
@@ -102,8 +118,11 @@ export function DashboardScreen({ navigation }: Props) {
               <IconButton
                 icon="refresh"
                 size={18}
-                onPress={retry}
-                accessibilityLabel="Retry backend health check"
+                onPress={() => {
+                  retry();
+                  summaryQuery.refetch();
+                }}
+                accessibilityLabel="Refresh status and counts"
               />
             ) : null}
             <Chip
@@ -130,7 +149,6 @@ export function DashboardScreen({ navigation }: Props) {
         />
       ) : null}
 
-      {/* Assistant Entry Point */}
       <SurfaceCard style={styles.assistantBanner}>
         <View style={styles.rowBetween}>
           <View style={styles.assistantInfo}>
@@ -154,7 +172,6 @@ export function DashboardScreen({ navigation }: Props) {
         </Button>
       </SurfaceCard>
 
-      {/* Overview Header */}
       <View style={styles.rowBetween}>
         <Text style={styles.sectionLabel}>Overview</Text>
         {previewMode ? (
@@ -171,7 +188,7 @@ export function DashboardScreen({ navigation }: Props) {
             size={22}
             color={theme.colors.warning}
           />
-          <Text style={styles.statNumber}>{overview.pendingSuggestions}</Text>
+          <Text style={styles.statNumber}>{pendingCount}</Text>
           <Text style={styles.statLabel}>Pending suggestions</Text>
           <Button
             mode="text"
@@ -188,7 +205,7 @@ export function DashboardScreen({ navigation }: Props) {
             size={22}
             color={theme.colors.danger}
           />
-          <Text style={styles.statNumber}>{overview.upcomingAlarms}</Text>
+          <Text style={styles.statNumber}>{alarmsCount}</Text>
           <Text style={styles.statLabel}>Upcoming alarms</Text>
           <Button
             mode="text"
@@ -205,9 +222,9 @@ export function DashboardScreen({ navigation }: Props) {
           <View>
             <Text style={styles.cardTitle}>Recent memories</Text>
             <Text style={styles.cardEmptyText}>
-              {overview.recentMemoriesCount === 0
+              {memoriesCount === 0
                 ? 'No items yet.'
-                : `${overview.recentMemoriesCount} items`}
+                : `${memoriesCount} saved memor${memoriesCount === 1 ? 'y' : 'ies'}`}
             </Text>
           </View>
           <Button
