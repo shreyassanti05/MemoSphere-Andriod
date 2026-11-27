@@ -1,19 +1,61 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, IconButton, Text } from 'react-native-paper';
+import { Button, Chip, IconButton, Text } from 'react-native-paper';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { MainTabParamList } from '../../navigation/types';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { SurfaceCard } from '../../components/SurfaceCard';
+import { LoadingState } from '../../components/common/LoadingState';
+import { OfflineBanner } from '../../components/common/OfflineBanner';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useAppModeStore } from '../../store/useAppModeStore';
+import { useBackendHealth, ConnectionStatus } from '../../hooks/useBackendHealth';
+import { MOCK_DASHBOARD_OVERVIEW } from '../../features/dashboard/dashboard.mock';
+import { ENV } from '../../config/env';
 import { theme } from '../../theme';
 
 type Props = BottomTabScreenProps<MainTabParamList, 'Dashboard'>;
 
+const STATUS_META: Record<
+  ConnectionStatus,
+  { label: string; color: string; bg: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }
+> = {
+  connected: {
+    label: 'Connected',
+    color: theme.colors.success,
+    bg: theme.colors.successSoft,
+    icon: 'check-circle-outline',
+  },
+  connecting: {
+    label: 'Connecting',
+    color: theme.colors.primary,
+    bg: theme.colors.primarySoft,
+    icon: 'sync',
+  },
+  unavailable: {
+    label: 'Unavailable',
+    color: theme.colors.danger,
+    bg: theme.colors.dangerSoft,
+    icon: 'cloud-off-outline',
+  },
+  preview: {
+    label: 'Preview mode',
+    color: theme.colors.warning,
+    bg: theme.colors.warningSoft,
+    icon: 'flask-outline',
+  },
+};
+
 export function DashboardScreen({ navigation }: Props) {
   const userEmail = useAuthStore((s) => s.userEmail);
   const mockLogout = useAuthStore((s) => s.mockLogout);
+  const previewMode = useAppModeStore((s) => s.previewMode);
+  const setPreviewMode = useAppModeStore((s) => s.setPreviewMode);
+
+  const { status, error, retry } = useBackendHealth();
+  const meta = STATUS_META[status];
+  const overview = MOCK_DASHBOARD_OVERVIEW;
 
   return (
     <ScreenContainer>
@@ -22,7 +64,7 @@ export function DashboardScreen({ navigation }: Props) {
         <View style={styles.headerText}>
           <Text style={styles.greeting}>Welcome back</Text>
           <Text style={styles.subGreeting} numberOfLines={1}>
-            {userEmail || 'MemoSphere Preview'}
+            {userEmail || 'MemoSphere'}
           </Text>
         </View>
         <IconButton
@@ -32,6 +74,55 @@ export function DashboardScreen({ navigation }: Props) {
           accessibilityLabel="Sign out"
         />
       </View>
+
+      {/* Backend Connection Status Strip */}
+      <SurfaceCard style={styles.statusCard}>
+        <View style={styles.rowBetween}>
+          <View style={styles.statusLeft}>
+            <View style={[styles.statusPill, { backgroundColor: meta.bg }]}>
+              <MaterialCommunityIcons name={meta.icon} size={15} color={meta.color} />
+              <Text style={[styles.statusText, { color: meta.color }]}>
+                {meta.label}
+              </Text>
+            </View>
+            <Text style={styles.endpointHint} numberOfLines={1}>
+              {previewMode ? 'Mock preview active' : ENV.API_URL}
+            </Text>
+          </View>
+
+          <View style={styles.statusActions}>
+            {!previewMode ? (
+              <IconButton
+                icon="refresh"
+                size={18}
+                onPress={retry}
+                accessibilityLabel="Retry backend health check"
+              />
+            ) : null}
+            <Chip
+              compact
+              selected={previewMode}
+              onPress={() => setPreviewMode(!previewMode)}
+              textStyle={styles.chipText}
+            >
+              {previewMode ? 'Exit Preview' : 'Preview'}
+            </Chip>
+          </View>
+        </View>
+
+        {status === 'connecting' ? (
+          <LoadingState message="Checking backend connection..." />
+        ) : null}
+      </SurfaceCard>
+
+      {/* Clear Offline / Unreachable Banner with Retry */}
+      {status === 'unavailable' ? (
+        <OfflineBanner
+          message={error?.message}
+          onRetry={retry}
+          onEnablePreview={() => setPreviewMode(true)}
+        />
+      ) : null}
 
       {/* Assistant Entry Point */}
       <SurfaceCard style={styles.assistantBanner}>
@@ -57,8 +148,16 @@ export function DashboardScreen({ navigation }: Props) {
         </Button>
       </SurfaceCard>
 
-      {/* Summary Cards (Explicit Placeholder Values for Day 1) */}
-      <Text style={styles.sectionLabel}>Overview (Placeholder — Not Connected Yet)</Text>
+      {/* Overview Header */}
+      <View style={styles.rowBetween}>
+        <Text style={styles.sectionLabel}>Overview</Text>
+        {previewMode ? (
+          <Text style={styles.previewBadge}>Preview data</Text>
+        ) : (
+          <Text style={styles.statusCaption}>{meta.label}</Text>
+        )}
+      </View>
+
       <View style={styles.grid}>
         <SurfaceCard style={styles.statCard}>
           <MaterialCommunityIcons
@@ -66,7 +165,7 @@ export function DashboardScreen({ navigation }: Props) {
             size={22}
             color={theme.colors.warning}
           />
-          <Text style={styles.statNumber}>0</Text>
+          <Text style={styles.statNumber}>{overview.pendingSuggestions}</Text>
           <Text style={styles.statLabel}>Pending suggestions</Text>
           <Button
             mode="text"
@@ -83,7 +182,7 @@ export function DashboardScreen({ navigation }: Props) {
             size={22}
             color={theme.colors.danger}
           />
-          <Text style={styles.statNumber}>0</Text>
+          <Text style={styles.statNumber}>{overview.upcomingAlarms}</Text>
           <Text style={styles.statLabel}>Upcoming alarms</Text>
           <Button
             mode="text"
@@ -99,7 +198,11 @@ export function DashboardScreen({ navigation }: Props) {
         <View style={styles.rowBetween}>
           <View>
             <Text style={styles.cardTitle}>Recent memories</Text>
-            <Text style={styles.cardEmptyText}>No items yet.</Text>
+            <Text style={styles.cardEmptyText}>
+              {overview.recentMemoriesCount === 0
+                ? 'No items yet.'
+                : `${overview.recentMemoriesCount} items`}
+            </Text>
           </View>
           <Button
             mode="outlined"
@@ -130,6 +233,38 @@ const styles = StyleSheet.create({
   subGreeting: {
     ...theme.typography.body,
   },
+  statusCard: {
+    paddingVertical: theme.spacing.md,
+    paddingHorizontal: theme.spacing.md,
+  },
+  statusLeft: {
+    flex: 1,
+    gap: 4,
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: theme.radius.pill,
+  },
+  statusText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  endpointHint: {
+    ...theme.typography.caption,
+    fontSize: 11,
+  },
+  statusActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  chipText: {
+    fontSize: 11,
+  },
   assistantBanner: {
     backgroundColor: theme.colors.primarySoft,
     borderColor: 'rgba(79, 70, 229, 0.18)',
@@ -138,7 +273,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: theme.spacing.md,
+    gap: theme.spacing.sm,
   },
   assistantInfo: {
     flex: 1,
@@ -159,7 +294,18 @@ const styles = StyleSheet.create({
     ...theme.typography.caption,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
-    marginTop: theme.spacing.xs,
+  },
+  previewBadge: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: theme.colors.warning,
+    backgroundColor: theme.colors.warningSoft,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: theme.radius.pill,
+  },
+  statusCaption: {
+    ...theme.typography.caption,
   },
   grid: {
     flexDirection: 'row',

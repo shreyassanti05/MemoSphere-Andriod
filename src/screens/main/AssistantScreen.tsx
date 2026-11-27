@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { IconButton, Text, TextInput } from 'react-native-paper';
 import { ScreenContainer } from '../../components/ScreenContainer';
-import { EmptyState } from '../../components/EmptyState';
+import { EmptyState } from '../../components/common/EmptyState';
 import { AssistantMessage } from '../../types/contracts';
+import { createMockAssistantReply } from '../../features/assistant/assistant.mock';
 import { theme } from '../../theme';
 
 export function AssistantScreen() {
@@ -14,29 +15,26 @@ export function AssistantScreen() {
     const trimmed = input.trim();
     if (!trimmed) return;
 
-    const now = new Date().toISOString();
     const userMsg: AssistantMessage = {
       id: `user-${Date.now()}`,
       role: 'user',
       content: trimmed,
-      created_at: now,
+      created_at: new Date().toISOString(),
     };
-    const placeholderReply: AssistantMessage = {
-      id: `bot-${Date.now() + 1}`,
-      role: 'assistant',
-      content: 'Backend connection will be added next.',
-      created_at: now,
-    };
+    const mockReply = createMockAssistantReply();
 
-    setMessages((prev) => [...prev, userMsg, placeholderReply]);
+    setMessages((prev) => [...prev, userMsg, mockReply]);
     setInput('');
   };
 
   return (
     <ScreenContainer scrollable={false} style={styles.container}>
-      <Text style={styles.screenTitle}>Assistant</Text>
+      <View style={styles.headerRow}>
+        <Text style={styles.screenTitle}>Assistant</Text>
+        <Text style={styles.previewTag}>Preview data</Text>
+      </View>
       <Text style={styles.screenSubtitle}>
-        Local preview mode — live AI replies connect in upcoming steps.
+        Preview mode — replies come from assistant.mock.ts until backend chat connects.
       </Text>
 
       <FlatList
@@ -95,8 +93,22 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   screenTitle: {
     ...theme.typography.titleLarge,
+  },
+  previewTag: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: theme.colors.warning,
+    backgroundColor: theme.colors.warningSoft,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: theme.radius.pill,
   },
   screenSubtitle: {
     ...theme.typography.caption,
