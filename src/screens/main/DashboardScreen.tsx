@@ -11,6 +11,7 @@ import { ScreenContainer } from '../../components/ScreenContainer';
 import { SurfaceCard } from '../../components/SurfaceCard';
 import { LoadingState } from '../../components/common/LoadingState';
 import { OfflineBanner } from '../../components/common/OfflineBanner';
+import { ObserverPanel } from '../../features/observer/components/ObserverPanel';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import { useAppModeStore } from '../../store/useAppModeStore';
 import { useBackendHealth, ConnectionStatus } from '../../hooks/useBackendHealth';
@@ -171,6 +172,9 @@ export function DashboardScreen({ navigation }: Props) {
           Open Assistant
         </Button>
       </SurfaceCard>
+
+      {/* Day 6 Screen Observer Panel */}
+      <ObserverPanel onOpenApprovals={() => navigation.navigate('Approvals')} />
 
       <View style={styles.rowBetween}>
         <Text style={styles.sectionLabel}>Overview</Text>

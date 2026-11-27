@@ -4,7 +4,14 @@ import { secureStorage } from '../services/secureStorage';
 export type WsConnectionState = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 
 export interface WsEventMessage {
-  type: 'connected' | 'pong' | 'alarm_created' | 'alarm_updated' | 'alarm_deleted' | 'approval_updated';
+  type:
+    | 'connected'
+    | 'pong'
+    | 'alarm_created'
+    | 'alarm_updated'
+    | 'alarm_deleted'
+    | 'approval_updated'
+    | 'detection_created';
   data?: Record<string, unknown>;
   timestamp?: string;
 }
@@ -12,10 +19,6 @@ export interface WsEventMessage {
 type EventListener = (msg: WsEventMessage) => void;
 type StateListener = (state: WsConnectionState) => void;
 
-/**
- * Singleton authenticated WebSocket manager with exponential backoff reconnect
- * and duplicate-listener protection.
- */
 class RealtimeWsClient {
   private socket: WebSocket | null = null;
   private eventListeners = new Set<EventListener>();
@@ -83,14 +86,10 @@ class RealtimeWsClient {
           if (parsed && typeof parsed.type === 'string') {
             this.eventListeners.forEach((cb) => cb(parsed));
           }
-        } catch {
-          // Ignore non-JSON frames
-        }
+        } catch {}
       };
 
-      ws.onerror = () => {
-        // Error handled by onclose reconnect flow
-      };
+      ws.onerror = () => {};
 
       ws.onclose = () => {
         this.stopPing();

@@ -7,10 +7,6 @@ import { useAuthStore } from '../store/useAuthStore';
 import { useAppModeStore } from '../store/useAppModeStore';
 import { useAlarmModalStore } from '../store/useAlarmModalStore';
 
-/**
- * Keeps the Android app synchronized with FastAPI WebSocket events and foreground
- * alarm notifications. Automatically refetches backend state on reconnect.
- */
 export function useRealtimeSync() {
   const queryClient = useQueryClient();
   const status = useAuthStore((s) => s.status);
@@ -22,8 +18,8 @@ export function useRealtimeSync() {
     const unsubState = wsClient.subscribeState((next) => {
       setWsState(next);
       if (next === 'connected') {
-        // Fetch authoritative state on connect / reconnect so no events are missed
         queryClient.invalidateQueries({ queryKey: ['alarms'] });
+        queryClient.invalidateQueries({ queryKey: ['approvals'] });
         queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
       }
     });
@@ -36,7 +32,7 @@ export function useRealtimeSync() {
       ) {
         queryClient.invalidateQueries({ queryKey: ['alarms'] });
         queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
-      } else if (msg.type === 'approval_updated') {
+      } else if (msg.type === 'approval_updated' || msg.type === 'detection_created') {
         queryClient.invalidateQueries({ queryKey: ['approvals'] });
         queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
       }
@@ -52,10 +48,10 @@ export function useRealtimeSync() {
       if (nextAppState === 'active' && status === 'authenticated' && !previewMode) {
         wsClient.connect();
         queryClient.invalidateQueries({ queryKey: ['alarms'] });
+        queryClient.invalidateQueries({ queryKey: ['approvals'] });
       }
     });
 
-    // Show in-app ActiveAlarmModal when a notification arrives in foreground or is tapped
     const notifRecvSub = Notifications.addNotificationReceivedListener((notification) => {
       const data = notification.request.content.data as Record<string, unknown> | undefined;
       openAlarmModal({
