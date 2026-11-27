@@ -2,20 +2,25 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Chip, IconButton, Text } from 'react-native-paper';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import { CompositeScreenProps } from '@react-navigation/native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { MainTabParamList } from '../../navigation/types';
+import { AppStackParamList, MainTabParamList } from '../../navigation/types';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { SurfaceCard } from '../../components/SurfaceCard';
 import { LoadingState } from '../../components/common/LoadingState';
 import { OfflineBanner } from '../../components/common/OfflineBanner';
-import { useAuthStore } from '../../store/useAuthStore';
+import { useAuth } from '../../features/auth/hooks/useAuth';
 import { useAppModeStore } from '../../store/useAppModeStore';
 import { useBackendHealth, ConnectionStatus } from '../../hooks/useBackendHealth';
 import { MOCK_DASHBOARD_OVERVIEW } from '../../features/dashboard/dashboard.mock';
 import { ENV } from '../../config/env';
 import { theme } from '../../theme';
 
-type Props = BottomTabScreenProps<MainTabParamList, 'Dashboard'>;
+type Props = CompositeScreenProps<
+  BottomTabScreenProps<MainTabParamList, 'Dashboard'>,
+  NativeStackScreenProps<AppStackParamList>
+>;
 
 const STATUS_META: Record<
   ConnectionStatus,
@@ -48,8 +53,7 @@ const STATUS_META: Record<
 };
 
 export function DashboardScreen({ navigation }: Props) {
-  const userEmail = useAuthStore((s) => s.userEmail);
-  const mockLogout = useAuthStore((s) => s.mockLogout);
+  const { user, isPreviewSession } = useAuth();
   const previewMode = useAppModeStore((s) => s.previewMode);
   const setPreviewMode = useAppModeStore((s) => s.setPreviewMode);
 
@@ -59,19 +63,22 @@ export function DashboardScreen({ navigation }: Props) {
 
   return (
     <ScreenContainer>
-      {/* Header & Greeting */}
+      {/* Header & Settings Access */}
       <View style={styles.headerRow}>
         <View style={styles.headerText}>
-          <Text style={styles.greeting}>Welcome back</Text>
+          <Text style={styles.greeting}>
+            {user?.full_name ? `Hi, ${user.full_name.split(' ')[0]}` : 'Welcome back'}
+          </Text>
           <Text style={styles.subGreeting} numberOfLines={1}>
-            {userEmail || 'MemoSphere'}
+            {user?.email || 'MemoSphere'}
+            {isPreviewSession ? ' (Preview)' : ''}
           </Text>
         </View>
         <IconButton
-          icon="logout"
+          icon="cog-outline"
           mode="contained-tonal"
-          onPress={mockLogout}
-          accessibilityLabel="Sign out"
+          onPress={() => navigation.navigate('Settings')}
+          accessibilityLabel="Account and Settings"
         />
       </View>
 
@@ -115,7 +122,6 @@ export function DashboardScreen({ navigation }: Props) {
         ) : null}
       </SurfaceCard>
 
-      {/* Clear Offline / Unreachable Banner with Retry */}
       {status === 'unavailable' ? (
         <OfflineBanner
           message={error?.message}

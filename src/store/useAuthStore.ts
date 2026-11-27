@@ -1,27 +1,68 @@
 import { create } from 'zustand';
+import { UserProfile } from '../api/schemas/auth.schema';
+
+export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 
 interface AuthState {
   /**
-   * DAY 1 MOCK AUTH ONLY:
-   * Used strictly to navigate between Login and Dashboard on Day 1.
-   * Real JWT login + Expo SecureStore refresh flow will replace this in Day 2.
+   * Client auth state only. Tokens are NEVER stored in Zustand (only in Expo SecureStore).
    */
+  status: AuthStatus;
+  user: UserProfile | null;
+  hydrated: boolean;
+  isPreviewSession: boolean;
+  setLoading: () => void;
+  setAuthenticated: (user: UserProfile, isPreview?: boolean) => void;
+  setUnauthenticated: () => void;
+  updateUser: (user: UserProfile) => void;
+  // Kept for backwards compatibility with any Day 1 references
   isAuthenticated: boolean;
   userEmail: string | null;
-  mockLogin: (email: string) => void;
   mockLogout: () => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
+  status: 'loading',
+  user: null,
+  hydrated: false,
+  isPreviewSession: false,
   isAuthenticated: false,
   userEmail: null,
-  mockLogin: (email: string) =>
+
+  setLoading: () => set({ status: 'loading' }),
+
+  setAuthenticated: (user, isPreview = false) =>
     set({
+      status: 'authenticated',
+      user,
+      hydrated: true,
+      isPreviewSession: isPreview,
       isAuthenticated: true,
-      userEmail: email.trim() || 'demo@memosphere.app',
+      userEmail: user.email,
     }),
+
+  setUnauthenticated: () =>
+    set({
+      status: 'unauthenticated',
+      user: null,
+      hydrated: true,
+      isPreviewSession: false,
+      isAuthenticated: false,
+      userEmail: null,
+    }),
+
+  updateUser: (user) =>
+    set({
+      user,
+      userEmail: user.email,
+    }),
+
   mockLogout: () =>
     set({
+      status: 'unauthenticated',
+      user: null,
+      hydrated: true,
+      isPreviewSession: false,
       isAuthenticated: false,
       userEmail: null,
     }),

@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, HelperText, Text, TextInput } from 'react-native-paper';
+import { Button, Divider, HelperText, Text, TextInput } from 'react-native-paper';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { AuthStackParamList } from '../../navigation/types';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { SurfaceCard } from '../../components/SurfaceCard';
-import { useAuthStore } from '../../store/useAuthStore';
+import { useAuth } from '../../features/auth/hooks/useAuth';
+import { loginFormSchema } from '../../features/auth/validation';
 import { theme } from '../../theme';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
@@ -15,19 +16,22 @@ export function LoginScreen({ navigation }: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
-  const mockLogin = useAuthStore((s) => s.mockLogin);
+  const [fieldError, setFieldError] = useState<string | null>(null);
 
-  const handleMockLogin = () => {
-    // TEMPORARY DAY 1 MOCK LOGIN — NOT REAL AUTHENTICATION.
-    // Real backend JWT login + SecureStore token storage will be wired in Day 2.
-    if (!email.trim()) {
-      setError('Enter any email to preview the Dashboard (Day 1 mock login).');
+  const { login, enterPreviewSession, isSubmitting, authError, clearAuthError } = useAuth();
+
+  const handleLogin = async () => {
+    clearAuthError();
+    const parsed = loginFormSchema.safeParse({ email, password });
+    if (!parsed.success) {
+      setFieldError(parsed.error.issues[0]?.message || 'Check your email and password.');
       return;
     }
-    setError('');
-    mockLogin(email);
+    setFieldError(null);
+    await login(parsed.data.email, parsed.data.password);
   };
+
+  const displayError = fieldError || authError;
 
   return (
     <ScreenContainer style={styles.container}>
@@ -43,27 +47,32 @@ export function LoginScreen({ navigation }: Props) {
 
       <SurfaceCard style={styles.card}>
         <Text style={styles.cardTitle}>Sign In</Text>
-        <Text style={styles.mockNotice}>
-          Day 1 Preview: Mock login only (backend auth connects next).
-        </Text>
 
         <TextInput
           label="Email"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(val) => {
+            setEmail(val);
+            if (fieldError) setFieldError(null);
+          }}
           mode="outlined"
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
+          disabled={isSubmitting}
           style={styles.input}
         />
 
         <TextInput
           label="Password"
           value={password}
-          onChangeText={setPassword}
+          onChangeText={(val) => {
+            setPassword(val);
+            if (fieldError) setFieldError(null);
+          }}
           mode="outlined"
           secureTextEntry={!showPassword}
+          disabled={isSubmitting}
           right={
             <TextInput.Icon
               icon={showPassword ? 'eye-off' : 'eye'}
@@ -73,21 +82,24 @@ export function LoginScreen({ navigation }: Props) {
           style={styles.input}
         />
 
-        {error ? <HelperText type="error">{error}</HelperText> : null}
+        {displayError ? <HelperText type="error">{displayError}</HelperText> : null}
 
         <Button
           mode="contained"
-          onPress={handleMockLogin}
+          onPress={handleLogin}
+          loading={isSubmitting}
+          disabled={isSubmitting}
           style={styles.loginButton}
           contentStyle={styles.loginButtonContent}
         >
-          Login (Mock Preview)
+          {isSubmitting ? 'Signing in...' : 'Login'}
         </Button>
 
         <View style={styles.linksRow}>
           <Button
             mode="text"
             compact
+            disabled={isSubmitting}
             onPress={() => navigation.navigate('Register')}
           >
             Create account
@@ -95,11 +107,23 @@ export function LoginScreen({ navigation }: Props) {
           <Button
             mode="text"
             compact
+            disabled={isSubmitting}
             onPress={() => navigation.navigate('ForgotPassword')}
           >
             Forgot password?
           </Button>
         </View>
+
+        <Divider style={styles.divider} />
+
+        <Button
+          mode="outlined"
+          compact
+          disabled={isSubmitting}
+          onPress={() => enterPreviewSession(email)}
+        >
+          Continue in Preview Mode (Backend Offline)
+        </Button>
       </SurfaceCard>
     </ScreenContainer>
   );
@@ -136,11 +160,6 @@ const styles = StyleSheet.create({
   cardTitle: {
     ...theme.typography.titleMedium,
   },
-  mockNotice: {
-    ...theme.typography.caption,
-    color: theme.colors.primary,
-    marginBottom: theme.spacing.xs,
-  },
   input: {
     backgroundColor: theme.colors.surfaceSolid,
   },
@@ -155,5 +174,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginTop: theme.spacing.xs,
+  },
+  divider: {
+    marginVertical: theme.spacing.xs,
   },
 });

@@ -1,13 +1,18 @@
-import axios, { AxiosError } from 'axios';
+import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { ENV } from '../config/env';
 import { ApiError } from '../types/contracts';
+import { secureStorage } from '../services/secureStorage';
+import { useAuthStore } from '../store/useAuthStore';
+
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean;
+}
 
 /**
  * Shared Axios Client for MemoSphere FastAPI Backend.
- * - Uses baseURL from validated env.ts
- * - Enforces a 10s timeout so hung requests surface clearly on mobile
- * - Normalizes errors into a consistent ApiError shape
- * - Auth token header attachment is reserved below for Day 3+ once auth endpoints are agreed
+ * - Attaches Bearer access token from Expo SecureStore on protected requests
+ * - Single-flight 401 refresh lock (prevents concurrent duplicate refresh calls)
+ * - Clears tokens and forces unauthenticated state if refresh fails
  */
 export const axiosClient = axios.create({
   baseURL: ENV.API_URL,
@@ -18,28 +23,91 @@ export const axiosClient = axios.create({
   },
 });
 
-// Reserved auth hook — wire Expo SecureStore Bearer token here once backend auth is ready
-axiosClient.interceptors.request.use((config) => {
+let refreshInFlight: Promise<string | null> | null = null;
+
+async function attemptTokenRefresh(): Promise<string | null> {
+  const refreshToken = await secureStorage.getRefreshToken();
+  if (!refreshToken) return null;
+
+  try {
+    const response = await axios.post(
+      `${ENV.API_URL}/auth/refresh`,
+      { refresh_token: refreshToken },
+      { timeout: 10_000, headers: { 'Content-Type': 'application/json' } }
+    );
+    const newAccess = response.data?.access_token;
+    const newRefresh = response.data?.refresh_token;
+    if (typeof newAccess === 'string' && newAccess.length > 0) {
+      await secureStorage.saveTokens(newAccess, newRefresh);
+      return newAccess;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+axiosClient.interceptors.request.use(async (config) => {
+  const token = await secureStorage.getAccessToken();
+  if (token && config.headers) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
   return config;
 });
 
 axiosClient.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<Partial<ApiError>>) => {
+  async (error: AxiosError<Partial<ApiError>>) => {
+    const originalRequest = error.config as RetryableRequestConfig | undefined;
+    const status = error.response?.status;
+    const isAuthRoute =
+      originalRequest?.url?.includes('/auth/login') ||
+      originalRequest?.url?.includes('/auth/register') ||
+      originalRequest?.url?.includes('/auth/refresh');
+
+    if (status === 401 && originalRequest && !originalRequest._retry && !isAuthRoute) {
+      originalRequest._retry = true;
+
+      if (!refreshInFlight) {
+        refreshInFlight = attemptTokenRefresh().finally(() => {
+          refreshInFlight = null;
+        });
+      }
+
+      const freshToken = await refreshInFlight;
+      if (freshToken) {
+        if (originalRequest.headers) {
+          originalRequest.headers.Authorization = `Bearer ${freshToken}`;
+        }
+        return axiosClient(originalRequest);
+      }
+
+      await secureStorage.clearTokens();
+      useAuthStore.getState().setUnauthenticated();
+    }
+
     const isTimeout = error.code === 'ECONNABORTED';
     const isNetwork = !error.response;
 
     const normalized: ApiError = {
       code:
         error.response?.data?.code ||
-        (isTimeout ? 'TIMEOUT' : isNetwork ? 'NETWORK_ERROR' : `HTTP_${error.response?.status}`),
+        (isTimeout
+          ? 'TIMEOUT'
+          : isNetwork
+            ? 'NETWORK_ERROR'
+            : status === 401
+              ? 'UNAUTHORIZED'
+              : `HTTP_${status}`),
       message:
         error.response?.data?.message ||
         (isTimeout
           ? 'MemoSphere took too long to respond. Please try again.'
           : isNetwork
             ? "Can't connect to MemoSphere. Check your connection and try again."
-            : `Backend returned an error (${error.response?.status}).`),
+            : status === 401
+              ? 'Invalid credentials or expired session. Please sign in again.'
+              : `Server returned an error (${status}).`),
       request_id: error.response?.data?.request_id,
     };
 

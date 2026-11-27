@@ -11,3 +11,16 @@ export type MainTabParamList = {
   Approvals: undefined;
   Alarms: undefined;
 };
+
+export type SettingsStackParamList = {
+  SettingsHome: undefined;
+  Profile: undefined;
+  Privacy: undefined;
+  Permissions: undefined;
+  Integrations: undefined;
+};
+
+export type AppStackParamList = {
+  MainTabs: undefined;
+  Settings: undefined;
+};
