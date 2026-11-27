@@ -1,0 +1,338 @@
+MemoSphere
+
+An AI-powered personal assistant for contextual memory, intelligent suggestions, approvals, and reminders.
+
+MemoSphere aims to help users keep track of important information and commitments across their digital activities. It can observe user-authorized screen content, identify relevant events, suggest actions, and manage approved memories and alarms.
+
+«Project status: Architecture and development planning. Features marked Phase 2 are planned and are not part of the initial release.»
+
+Table of Contents
+
+- "Overview" (#overview)
+- "Problem Statement" (#problem-statement)
+- "Goals" (#goals)
+- "Core Features" (#core-features)
+- "System Architecture" (#system-architecture)
+- "Technology Stack" (#technology-stack)
+- "Project Structure" (#project-structure)
+- "Workflow" (#workflow)
+- "Security and Privacy" (#security-and-privacy)
+- "Development Phases" (#development-phases)
+- "Getting Started" (#getting-started)
+- "Configuration" (#configuration)
+- "Testing" (#testing)
+- "Roadmap" (#roadmap)
+
+Overview
+
+MemoSphere is designed as a personal assistant that helps users recognize important information, remember commitments, and respond to requests.
+
+The system combines a PC web application, backend API, AI processing services, a human approval gate, a dedicated action-execution layer, background workers, and a database-backed memory system.
+
+The initial version focuses on user-authorized screen observation, contextual detection, approved memory creation, alarms, and assistant questions. Additional communication integrations and reply-drafting capabilities are planned for later phases.
+
+Problem Statement
+
+Important requests, deadlines, and commitments can be scattered across screens, emails, messages, calls, and calendars. Users may miss follow-ups or spend time searching for information they have already seen.
+
+MemoSphere aims to reduce this fragmentation by extracting relevant context, presenting useful suggestions, and helping users manage approved actions from one interface.
+
+Goals
+
+- Identify potentially important information from authorized sources.
+- Convert detected information into structured events.
+- Suggest relevant actions, such as saving a memory or creating a reminder.
+- Allow users to review, edit, approve, reject, or dismiss suggestions.
+- Provide grounded answers using the user's authorized memory and event records.
+- Support reliable alarms and background processing.
+- Protect user data through explicit permissions, isolation, and privacy controls.
+
+Core Features
+
+Initial Release
+
+- User authentication and account management
+- User-controlled PC screen observation
+- Frame-difference filtering
+- AI-based event extraction and validation
+- Detection deduplication
+- Contextual suggestions
+- Human approval and editing
+- Approved memory creation
+- Alarm creation and notifications
+- Assistant Q&A grounded in authorized memory
+- Memory search, editing, and deletion
+- Privacy settings and audit records
+
+Planned Phase 2 Features
+
+- Gmail or other supported email integration
+- Calendar integration
+- Supported messaging integrations
+- Supported call-log or VoIP integrations
+- Contextual reply drafts
+- Additional task and calendar actions
+
+Phase 2 integrations will remain inactive until their provider permissions, security controls, and data-handling requirements are implemented and tested.
+
+System Architecture
+
+MemoSphere is organized into the following major layers:
+
+1. End-user client: PC web application for authentication, screen observation, approvals, alarms, memory, assistant chat, integrations, and privacy settings.
+2. API and communication layer: REST endpoints, authentication middleware, per-user authorization, request validation, and authenticated WebSocket connections.
+3. Ingestion and adapters: Receives authorized source data, normalizes it, applies privacy filtering, and detects duplicates.
+4. AI processing: Extracts structured events, validates model output, retrieves relevant context, and generates suggestions or grounded answers.
+5. Human approval gate: Applies user trust rules and manages approve, edit, reject, and dismiss decisions.
+6. Action execution layer: Revalidates permissions and executes approved actions through controlled handlers.
+7. Background workers: Processes scheduled alarms, retries, retention jobs, and notifications.
+8. Memory and database: Stores authorized memories, detections, suggestions, alarms, action results, and audit records.
+9. Security and observability: Supports access controls, redacted logging, health checks, metrics, and security testing.
+
+Technology Stack
+
+The planned stack is:
+
+Component| Technology
+Frontend| React, TypeScript, Vite, Tailwind CSS
+Backend API| Python, FastAPI
+Database| SQLite for local development; database choice can evolve as needed
+AI services| Pretrained AI model through a backend service
+Communication| HTTPS REST API and WebSocket
+Background processing| Persistent scheduler and worker system
+Schema management| Versioned database migrations
+Testing| Unit, integration, security, and end-to-end tests
+
+The final database and background-job technology will be selected based on implementation and reliability requirements.
+
+Project Structure
+
+MemoSphere/
+├── README.md
+├── .gitignore
+├── .env.example
+├── docs/
+│   ├── architecture.md
+│   ├── data-flow.md
+│   ├── threat-model.md
+│   └── api-spec.md
+├── frontend/
+│   └── src/
+│       ├── app/
+│       ├── pages/
+│       ├── components/
+│       │   ├── auth/
+│       │   ├── observer/
+│       │   ├── approvals/
+│       │   ├── alarms/
+│       │   ├── memory/
+│       │   ├── assistant/
+│       │   ├── integrations/
+│       │   └── privacy/
+│       ├── api/
+│       ├── hooks/
+│       ├── state/
+│       ├── types/
+│       └── tests/
+└── backend/
+    ├── requirements.txt
+    ├── app/
+    │   ├── main.py
+    │   ├── config.py
+    │   ├── security/
+    │   ├── api/
+    │   ├── ingestion/
+    │   ├── adapters/
+    │   ├── ai/
+    │   ├── approvals/
+    │   ├── actions/
+    │   ├── workers/
+    │   ├── memory/
+    │   ├── audit/
+    │   ├── db/
+    │   └── observability/
+    └── tests/
+        ├── unit/
+        ├── security/
+        ├── integration/
+        └── e2e/
+
+See the project files and documentation for the detailed responsibilities of each module.
+
+Workflow
+
+The primary workflow is:
+
+1. The user signs in and configures permissions.
+2. The user explicitly starts screen observation.
+3. The frontend captures permitted screen input and skips unchanged frames where possible.
+4. The backend validates and normalizes incoming data.
+5. Privacy filtering and deduplication are applied.
+6. AI services extract structured information and validate the result.
+7. Context retrieval finds relevant authorized memories or events.
+8. MemoSphere generates one or more suggested actions.
+9. The approval interface presents suggestions to the user.
+10. The user approves, edits, rejects, or dismisses each suggestion.
+11. Approved actions are revalidated and passed to the execution layer.
+12. The backend stores the result and audit event.
+13. Background workers manage scheduled alarms and notifications.
+14. The assistant answers questions using relevant authorized records.
+
+Security and Privacy
+
+Security and privacy are core design requirements.
+
+- Screen observation is explicitly user-controlled and visibly indicated.
+- Raw screen frames are not stored by default.
+- Only information needed for the current workflow should be processed or retained.
+- Every API request must be authenticated and authorized.
+- User data must be isolated by authenticated user identity.
+- AI output must be validated before it can become a suggestion or action.
+- AI services must not directly execute unrestricted actions.
+- Consequential actions require user approval.
+- Integration credentials must not be committed to source control or exposed to the frontend.
+- Audit logs should record action events without unnecessarily storing private message content or secrets.
+- Users should be able to inspect, edit, and delete saved memories and manage connected integrations.
+- Retention and deletion rules should be enforced by backend services.
+
+Development Phases
+
+Phase 1 — Core System
+
+- Establish frontend and backend structure.
+- Implement authentication and per-user authorization.
+- Implement screen observation and ingestion.
+- Add AI extraction, validation, and deduplication.
+- Build contextual suggestions and the approval queue.
+- Implement approved memory and alarm actions.
+- Add persistent alarm processing and WebSocket notifications.
+- Implement assistant Q&A over authorized records.
+- Add privacy controls, audit logging, and tests.
+
+Phase 2 — Integrations and Reply Drafting
+
+- Add supported email and calendar integrations.
+- Add supported messaging and call-related integrations.
+- Generate contextual reply drafts.
+- Add additional approved actions.
+- Evaluate reliability and user feedback before enabling automation.
+
+Getting Started
+
+Prerequisites
+
+Install the following before running the project:
+
+- Node.js and npm
+- Python
+- Git
+
+Use versions compatible with the frontend and backend dependency files.
+
+1. Clone the repository
+
+git clone <repository-url>
+cd MemoSphere
+
+Replace "<repository-url>" with the repository's actual URL.
+
+2. Configure environment variables
+
+Create a local environment file using the safe template:
+
+cp .env.example backend/.env
+
+On Windows Command Prompt, use:
+
+copy .env.example backend\.env
+
+Set the required local values in "backend/.env". Do not commit this file.
+
+3. Start the backend
+
+cd backend
+python -m venv .venv
+
+Activate the virtual environment.
+
+Windows:
+
+.venv\Scripts\activate
+
+macOS/Linux:
+
+source .venv/bin/activate
+
+Install dependencies:
+
+pip install -r requirements.txt
+
+Start the API:
+
+uvicorn app.main:app --reload
+
+The backend's local address and API documentation will depend on the configuration in "backend/app/config.py".
+
+4. Start the frontend
+
+Open a separate terminal:
+
+cd frontend
+npm install
+npm run dev
+
+Open the local address printed by Vite.
+
+«These commands describe the intended local workflow. They may need adjustment as the implementation and dependency files are created.»
+
+Configuration
+
+Use ".env.example" to document required environment variables without including real secrets.
+
+Typical configuration categories include:
+
+- Backend environment and API settings
+- Database connection
+- AI provider credentials
+- Authentication and session settings
+- Frontend allowed origin
+- WebSocket settings
+- Worker and scheduler configuration
+- Logging and observability settings
+
+Never store real credentials in ".env.example", source code, frontend bundles, or committed configuration files.
+
+Testing
+
+MemoSphere should include tests for:
+
+- Authentication and session validation
+- Per-user data isolation
+- Privacy filtering and deduplication
+- AI output schema validation
+- Approval and action execution
+- Alarm scheduling and retry behavior
+- Memory access, editing, and deletion
+- WebSocket authentication and user-specific event delivery
+- End-to-end workflow from detection to approved action
+
+Security tests should verify that one user cannot access or modify another user's detections, suggestions, alarms, memories, or action records.
+
+Roadmap
+
+- [ ] Establish the frontend and backend foundations
+- [ ] Implement authentication and user isolation
+- [ ] Implement user-controlled screen observation
+- [ ] Build ingestion, privacy filtering, and deduplication
+- [ ] Implement AI extraction and validation
+- [ ] Build contextual suggestions and approvals
+- [ ] Implement memory and alarm actions
+- [ ] Add reliable background processing and notifications
+- [ ] Build assistant Q&A over authorized context
+- [ ] Complete privacy controls and security testing
+- [ ] Test the initial release with a small group of users
+- [ ] Use feedback and reliability results to prioritize Phase 2
+
+---
+
+MemoSphere is intended to assist users, not make unchecked decisions on their behalf. The system is designed around contextual suggestions, explicit permissions, user approval, and controlled action execution.
