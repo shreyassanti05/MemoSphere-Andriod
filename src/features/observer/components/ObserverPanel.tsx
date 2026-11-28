@@ -31,7 +31,7 @@ export function ObserverPanel({ onOpenApprovals }: ObserverPanelProps) {
           icon={isActive ? 'record-circle' : isAnalyzing ? 'sync' : 'eye-outline'}
           style={isActive ? styles.activeChip : undefined}
         >
-          {isAnalyzing ? 'Analyzing...' : isActive ? 'Active' : 'Idle'}
+          {isAnalyzing ? 'Analyzing' : isActive ? 'Active' : 'Idle'}
         </Chip>
       </View>
 
@@ -48,8 +48,9 @@ export function ObserverPanel({ onOpenApprovals }: ObserverPanelProps) {
             compact
             onPress={stopObservation}
             style={styles.flexBtn}
+            labelStyle={styles.btnLabel}
           >
-            Stop Observation
+            Stop Live
           </Button>
         ) : (
           <Button
@@ -59,8 +60,9 @@ export function ObserverPanel({ onOpenApprovals }: ObserverPanelProps) {
             disabled={isAnalyzing}
             onPress={startObservation}
             style={styles.flexBtn}
+            labelStyle={styles.btnLabel}
           >
-            {nativeAvailable ? 'Start Capture' : 'Live Capture (Dev)'}
+            {nativeAvailable ? 'Live Capture' : 'Live (APK)'}
           </Button>
         )}
 
@@ -72,8 +74,9 @@ export function ObserverPanel({ onOpenApprovals }: ObserverPanelProps) {
           disabled={isAnalyzing}
           onPress={analyzeScreenshot}
           style={styles.flexBtn}
+          labelStyle={styles.btnLabel}
         >
-          Analyze Screenshot
+          Screenshot
         </Button>
       </View>
 
@@ -125,6 +128,9 @@ const styles = StyleSheet.create({
   flexBtn: {
     flex: 1,
     borderRadius: theme.radius.md,
+  },
+  btnLabel: {
+    fontSize: 12,
   },
   busyRow: {
     flexDirection: 'row',

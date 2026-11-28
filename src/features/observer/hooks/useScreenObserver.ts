@@ -1,6 +1,9 @@
+import { useEffect, useRef } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  addCaptureStateListener,
+  addFrameCapturedListener,
   isScreenObserverAvailable,
   startScreenCapture,
   stopScreenCapture,
@@ -13,6 +16,8 @@ import { ApiError } from '../../../types/contracts';
 export function useScreenObserver() {
   const queryClient = useQueryClient();
   const previewMode = useAppModeStore((s) => s.previewMode);
+  const inFlightRef = useRef(false);
+
   const {
     isActive,
     permissionGranted,
@@ -28,12 +33,58 @@ export function useScreenObserver() {
 
   const nativeAvailable = isScreenObserverAvailable();
 
+  // Listen for live frames & state changes from the native Kotlin MediaProjection module
+  useEffect(() => {
+    if (!nativeAvailable) return;
+
+    const stateSub = addCaptureStateListener((evt) => {
+      if (evt.state === 'started') {
+        setActive(true, true);
+      } else if (evt.state === 'stopped' || evt.state === 'interrupted') {
+        setActive(false, false);
+        setLastResult(evt.detail || 'Observation stopped.', null);
+      } else if (evt.state === 'denied') {
+        setActive(false, false);
+        setError('Screen capture permission was denied.');
+      }
+    });
+
+    const frameSub = addFrameCapturedListener(async (frame) => {
+      if (inFlightRef.current || useAppModeStore.getState().previewMode) return;
+      inFlightRef.current = true;
+      setAnalyzing(true);
+      try {
+        const res = await observerApi.analyzeCapture({
+          image_base64: frame.base64,
+          mime_type: frame.mimeType || 'image/jpeg',
+          source_hint: 'screen',
+        });
+        setLastResult(res.message, res.detection?.id ?? null);
+        if (res.found) {
+          queryClient.invalidateQueries({ queryKey: ['approvals'] });
+          queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+        }
+      } catch (err) {
+        const apiErr = err as ApiError;
+        setError(apiErr?.message || 'Live frame analysis failed.');
+      } finally {
+        inFlightRef.current = false;
+        setAnalyzing(false);
+      }
+    });
+
+    return () => {
+      stateSub.remove();
+      frameSub.remove();
+    };
+  }, [nativeAvailable, queryClient, setActive, setAnalyzing, setError, setLastResult]);
+
   const startObservation = async () => {
     setError(null);
     const res = await startScreenCapture();
     if (res.state === 'started') {
       setActive(true, true);
-      setLastResult('Android MediaProjection active. Tap Stop when finished.', null);
+      setLastResult('Live Android capture active. Switch to Gmail/WhatsApp — detections go to Approvals.', null);
     } else if (res.state === 'denied') {
       setActive(false, false);
       setError('Screen capture permission was denied.');
@@ -41,7 +92,7 @@ export function useScreenObserver() {
       setActive(false, false);
       setError(
         res.detail ||
-          'Native MediaProjection requires an Expo Development Build. Use "Analyze Screenshot" below to test real AI analysis in Expo Go.'
+          'Install your standalone MemoSphere APK for live capture, or tap Screenshot below in Expo Go.'
       );
     }
   };
@@ -53,11 +104,6 @@ export function useScreenObserver() {
     setLastResult('Observation stopped cleanly.', null);
   };
 
-  /**
-   * Permitted single-frame screenshot analysis (works in BOTH Expo Go and Dev Builds):
-   * Lets you pick a real screenshot of an email, WhatsApp chat, or missed call
-   * and sends it to POST /observer/analyze -> creates pending suggestions in Approvals.
-   */
   const analyzeScreenshot = async () => {
     if (isAnalyzing) return;
     setError(null);
