@@ -28,3 +28,9 @@ yarn-debug.*
 yarn-error.*
 .DS_Store
 Thumbs.db
+
+# Gradle generated files
+.gradle/**/.gradle/
+**/build/
+
+**/.gradle/
