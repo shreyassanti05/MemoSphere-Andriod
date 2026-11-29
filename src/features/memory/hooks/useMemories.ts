@@ -1,39 +1,47 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { memoryApi } from '../../../api/endpoints/memory.api';
-import { MemoryItem } from '../../../api/schemas/memory.schema';
+import { FollowUpStatus, MemoryItem } from '../../../api/schemas/memory.schema';
 import { PREVIEW_MEMORIES } from '../memory.mock';
 import { useAppModeStore } from '../../../store/useAppModeStore';
 import { ApiError } from '../../../types/contracts';
 
-export function useMemories(filters: { query: string; source: string }) {
+export function useMemories(filters: {
+  query: string;
+  source: string;
+  followUpFilter?: string;
+}) {
   const queryClient = useQueryClient();
   const previewMode = useAppModeStore((s) => s.previewMode);
 
   const listQuery = useQuery<MemoryItem[], ApiError>({
-    queryKey: ['memories', filters.query, filters.source],
-    queryFn: () => memoryApi.getMemories(filters),
+    queryKey: ['memories', filters.query, filters.source, filters.followUpFilter || 'all'],
+    queryFn: () =>
+      memoryApi.getMemories({
+        query: filters.query,
+        source: filters.source,
+        follow_up_status: filters.followUpFilter,
+      }),
     enabled: !previewMode,
   });
+
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ['memories'] });
+    queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+    queryClient.invalidateQueries({ queryKey: ['daily-briefing'] });
+  };
 
   const updateMutation = useMutation<
     MemoryItem,
     ApiError,
-    { id: string; title: string; summary: string }
+    { id: string; title?: string; summary?: string; follow_up_status?: FollowUpStatus }
   >({
-    mutationFn: ({ id, title, summary }) =>
-      memoryApi.updateMemory(id, { title, summary }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['memories'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
-    },
+    mutationFn: ({ id, ...rest }) => memoryApi.updateMemory(id, rest),
+    onSuccess: invalidate,
   });
 
   const forgetMutation = useMutation<void, ApiError, string>({
     mutationFn: (id) => memoryApi.forgetMemory(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['memories'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
-    },
+    onSuccess: invalidate,
   });
 
   const previewFiltered = PREVIEW_MEMORIES.filter((m) => {

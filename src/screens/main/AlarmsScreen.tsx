@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { AlarmCard } from '../../components/alarms/AlarmCard';
 import { useAlarms } from '../../features/alarms/hooks/useAlarms';
 import { AlarmItem, RepeatRule } from '../../api/schemas/alarm.schema';
+import { AlarmConflict, alarmsApi, NaturalParseResult } from '../../api/endpoints/alarms.api';
 import {
   getNotificationPermissionStatus,
   requestNotificationPermission,
@@ -43,6 +44,16 @@ export function AlarmsScreen() {
 
   const [permStatus, setPermStatus] = useState<'granted' | 'denied' | 'undetermined'>('undetermined');
   const [wsState, setWsState] = useState<WsConnectionState>(wsClient.getState());
+
+  // Natural-language reminder state
+  const [nlInput, setNlInput] = useState('');
+  const [nlParsing, setNlParsing] = useState(false);
+  const [nlResult, setNlResult] = useState<NaturalParseResult | null>(null);
+  const [nlEditLabel, setNlEditLabel] = useState('');
+  const [nlFallbackMinutes, setNlFallbackMinutes] = useState('30');
+  const [nlConflicts, setNlConflicts] = useState<AlarmConflict[]>([]);
+
+  // Standard Create / Edit Dialog
   const [modalOpen, setModalOpen] = useState(false);
   const [editingAlarm, setEditingAlarm] = useState<AlarmItem | null>(null);
   const [label, setLabel] = useState('');
@@ -55,6 +66,56 @@ export function AlarmsScreen() {
     getNotificationPermissionStatus().then(setPermStatus).catch(() => {});
     return wsClient.subscribeState(setWsState);
   }, []);
+
+  const handleParseNatural = async () => {
+    const text = nlInput.trim();
+    if (!text) return;
+    if (isPreviewMode) {
+      setSnackbar('Exit Preview Mode to use the local Python reminder parser.');
+      return;
+    }
+    setNlParsing(true);
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
+      const parsed = await alarmsApi.parseNatural({ text, timezone: tz });
+      setNlResult(parsed);
+      setNlEditLabel(parsed.label);
+      setNlConflicts(parsed.conflicts || []);
+      setNlFallbackMinutes('30');
+    } catch (err) {
+      const apiErr = err as ApiError;
+      setSnackbar(apiErr?.message || 'Could not parse reminder.');
+    } finally {
+      setNlParsing(false);
+    }
+  };
+
+  const handleConfirmNaturalReminder = async () => {
+    if (!nlResult) return;
+    const finalLabel = nlEditLabel.trim() || nlResult.label;
+    let triggerIso = nlResult.trigger_at;
+
+    // If ambiguous or no time detected, use the user-confirmed minutes offset and check conflicts
+    if (!triggerIso || nlResult.needs_clarification) {
+      const mins = Math.max(1, parseInt(nlFallbackMinutes, 10) || 30);
+      triggerIso = new Date(Date.now() + mins * 60_000).toISOString();
+    }
+
+    try {
+      await createAlarm({
+        label: finalLabel,
+        trigger_at: triggerIso,
+        repeat_rule: 'none',
+        enabled: true,
+      });
+      setNlResult(null);
+      setNlInput('');
+      setSnackbar(`Reminder scheduled: "${finalLabel}"`);
+    } catch (err) {
+      const apiErr = err as ApiError;
+      setSnackbar(apiErr?.message || 'Failed to schedule reminder.');
+    }
+  };
 
   const handleRequestPermission = async () => {
     const ok = await requestNotificationPermission();
@@ -141,11 +202,11 @@ export function AlarmsScreen() {
   };
 
   const handleTestNotification = async () => {
-    const ok = await scheduleTestAlarmNotification('Test Alarm — Works in foreground & background!');
+    const ok = await scheduleTestAlarmNotification('Test Alarm — Multi-pulse 7s ring!');
     setPermStatus(ok ? 'granted' : 'denied');
     setSnackbar(
       ok
-        ? 'Test notification scheduled in 5 seconds! You can minimize the app to test background delivery.'
+        ? 'Test alarm scheduled in 5 seconds (rings & vibrates for ~7s)!'
         : 'Enable notifications first to test alarms.'
     );
   };
@@ -159,8 +220,34 @@ export function AlarmsScreen() {
         </Chip>
       </View>
       <Text style={styles.screenSubtitle}>
-        Backend-synced reminders with Android notifications and live updates.
+        Natural-language reminders, conflict checks, and 7-second alarm alerts.
       </Text>
+
+      {/* Sprint 1: Natural-Language Reminder Bar (Local Python dateparser) */}
+      <SurfaceCard style={styles.nlCard}>
+        <Text style={styles.nlTitle}>Quick Natural Reminder (Local Python)</Text>
+        <View style={styles.nlRow}>
+          <TextInput
+            value={nlInput}
+            onChangeText={setNlInput}
+            placeholder='e.g. "Call Rahul tomorrow at 5 PM"'
+            mode="outlined"
+            dense
+            disabled={nlParsing}
+            onSubmitEditing={handleParseNatural}
+            style={styles.nlInput}
+          />
+          <Button
+            mode="contained"
+            compact
+            loading={nlParsing}
+            disabled={nlParsing || !nlInput.trim()}
+            onPress={handleParseNatural}
+          >
+            Parse
+          </Button>
+        </View>
+      </SurfaceCard>
 
       {permStatus !== 'granted' ? (
         <SurfaceCard style={styles.permCard}>
@@ -205,7 +292,7 @@ export function AlarmsScreen() {
           <EmptyState
             icon="alarm-off"
             title="No alarms scheduled"
-            subtitle="Create an alarm above, or approve a reminder suggestion in the Approvals tab."
+            subtitle="Type a natural reminder above, tap Create Alarm, or set one from any Memory."
           />
         </SurfaceCard>
       ) : (
@@ -224,7 +311,60 @@ export function AlarmsScreen() {
       )}
 
       <Portal>
-        {/* Create / Edit Alarm Dialog */}
+        {/* Natural Reminder Confirmation & Conflict Dialog */}
+        <Dialog visible={Boolean(nlResult)} onDismiss={() => setNlResult(null)}>
+          <Dialog.Title>Confirm Reminder</Dialog.Title>
+          <Dialog.Content style={styles.dialogContent}>
+            <TextInput
+              label="Reminder Task"
+              value={nlEditLabel}
+              onChangeText={setNlEditLabel}
+              mode="outlined"
+            />
+            {nlResult?.local_display && !nlResult.needs_clarification ? (
+              <Text style={styles.parsedTime}>
+                Scheduled for: {nlResult.local_display}
+              </Text>
+            ) : (
+              <>
+                <Text style={styles.warnText}>
+                  {nlResult?.clarification_reason || 'Please confirm the exact time below:'}
+                </Text>
+                <TextInput
+                  label="Ring in (minutes from now)"
+                  value={nlFallbackMinutes}
+                  onChangeText={setNlFallbackMinutes}
+                  keyboardType="number-pad"
+                  mode="outlined"
+                />
+              </>
+            )}
+
+            {nlConflicts.length > 0 ? (
+              <View style={styles.conflictBox}>
+                <Text style={styles.conflictTitle}>Schedule Conflict Detected:</Text>
+                {nlConflicts.map((c) => (
+                  <Text key={c.id} style={styles.conflictItem}>
+                    • Clashes with "{c.label}" ({new Date(c.trigger_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setNlResult(null)}>Cancel</Button>
+            <Button
+              mode="contained"
+              loading={isCreating}
+              disabled={isCreating}
+              onPress={handleConfirmNaturalReminder}
+            >
+              Confirm & Save
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+
+        {/* Standard Create / Edit Alarm Dialog */}
         <Dialog visible={modalOpen} onDismiss={() => setModalOpen(false)}>
           <Dialog.Title>{editingAlarm ? 'Edit Alarm' : 'Create Alarm'}</Dialog.Title>
           <Dialog.Content style={styles.dialogContent}>
@@ -277,7 +417,6 @@ export function AlarmsScreen() {
           </Dialog.Actions>
         </Dialog>
 
-        {/* Delete Confirmation Dialog */}
         <Dialog visible={Boolean(deleteTarget)} onDismiss={() => setDeleteTarget(null)}>
           <Dialog.Title>Delete alarm?</Dialog.Title>
           <Dialog.Content>
@@ -313,6 +452,24 @@ const styles = StyleSheet.create({
   screenSubtitle: {
     ...theme.typography.body,
   },
+  nlCard: {
+    gap: theme.spacing.xs,
+  },
+  nlTitle: {
+    ...theme.typography.caption,
+    fontWeight: '700',
+    color: theme.colors.primary,
+    textTransform: 'uppercase',
+  },
+  nlRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  nlInput: {
+    flex: 1,
+    backgroundColor: theme.colors.surfaceSolid,
+  },
   permCard: {
     backgroundColor: theme.colors.warningSoft,
     gap: theme.spacing.sm,
@@ -334,6 +491,30 @@ const styles = StyleSheet.create({
   },
   dialogContent: {
     gap: theme.spacing.sm,
+  },
+  parsedTime: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: theme.colors.success,
+  },
+  warnText: {
+    fontSize: 12,
+    color: theme.colors.warning,
+  },
+  conflictBox: {
+    backgroundColor: theme.colors.dangerSoft,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radius.md,
+    gap: 4,
+  },
+  conflictTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: theme.colors.danger,
+  },
+  conflictItem: {
+    fontSize: 12,
+    color: theme.colors.textPrimary,
   },
   fieldLabel: {
     ...theme.typography.caption,

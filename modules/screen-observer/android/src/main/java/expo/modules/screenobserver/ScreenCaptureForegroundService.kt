@@ -11,13 +11,16 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 
 /**
- * Visible Foreground Service required by Android 10-15 while MediaProjection is active.
- * Ensures the user always sees when screen observation is running.
+ * Visible Foreground Service required by Android 10-15 BEFORE calling getMediaProjection().
+ * Invokes onForegroundReady callback strictly AFTER startForeground() succeeds so Android 14/15
+ * never throws SecurityException.
  */
 class ScreenCaptureForegroundService : Service() {
   companion object {
     const val CHANNEL_ID = "memosphere_screen_observer"
     const val NOTIFICATION_ID = 40922
+    @Volatile
+    var onForegroundReady: (() -> Unit)? = null
   }
 
   override fun onCreate() {
@@ -43,6 +46,11 @@ class ScreenCaptureForegroundService : Service() {
     } else {
       startForeground(NOTIFICATION_ID, notification)
     }
+
+    val callback = onForegroundReady
+    onForegroundReady = null
+    callback?.invoke()
+
     return START_NOT_STICKY
   }
 

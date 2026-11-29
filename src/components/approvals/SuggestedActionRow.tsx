@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 import { SuggestedAction } from '../../api/schemas/approval.schema';
 import { theme } from '../../theme';
@@ -16,7 +16,7 @@ const ACTION_LABELS: Record<string, string> = {
   save_memory: 'Save Memory',
   create_alarm: 'Create Reminder',
   create_task: 'Add Task',
-  draft_reply: 'Draft Reply',
+  draft_reply: 'Suggested Reply',
 };
 
 export function SuggestedActionRow({
@@ -27,6 +27,13 @@ export function SuggestedActionRow({
   onReject,
 }: SuggestedActionRowProps) {
   const label = ACTION_LABELS[action.action_type] || action.action_type;
+  const isReply = action.action_type === 'draft_reply';
+
+  const handleShareOrCopyReply = async () => {
+    try {
+      await Share.share({ message: action.description });
+    } catch {}
+  };
 
   return (
     <View style={styles.row}>
@@ -36,7 +43,25 @@ export function SuggestedActionRow({
       </View>
 
       <Text style={styles.title}>{action.title}</Text>
-      <Text style={styles.desc}>{action.description}</Text>
+      <Text selectable style={isReply ? styles.replyQuote : styles.desc}>
+        {action.description}
+      </Text>
+
+      {action.delivery_reason ? (
+        <Text style={styles.whyReason}>Why: {action.delivery_reason}</Text>
+      ) : null}
+
+      {isReply ? (
+        <Button
+          mode="contained-tonal"
+          icon="content-copy"
+          compact
+          onPress={handleShareOrCopyReply}
+          style={styles.copyBtn}
+        >
+          Copy / Send to WhatsApp
+        </Button>
+      ) : null}
 
       <View style={styles.btnRow}>
         <Button
@@ -106,6 +131,23 @@ const styles = StyleSheet.create({
   },
   desc: {
     ...theme.typography.body,
+  },
+  whyReason: {
+    ...theme.typography.caption,
+    fontStyle: 'italic',
+  },
+  replyQuote: {
+    ...theme.typography.body,
+    color: theme.colors.textPrimary,
+    backgroundColor: theme.colors.surfaceSolid,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radius.sm,
+    borderLeftWidth: 3,
+    borderLeftColor: theme.colors.channels.whatsapp,
+  },
+  copyBtn: {
+    alignSelf: 'flex-start',
+    borderRadius: theme.radius.sm,
   },
   btnRow: {
     flexDirection: 'row',

@@ -13,6 +13,7 @@ export const PREVIEW_MEMORIES: MemoryItem[] = [
     memory_type: 'commitment',
     contact: 'Vikram Nair (Design Lead)',
     event_time: 'Thursday, 4:00 PM',
+    follow_up_status: 'pending',
     is_test_data: true,
     created_at: new Date().toISOString(),
   },

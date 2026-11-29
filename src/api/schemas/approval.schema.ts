@@ -19,6 +19,8 @@ export const SuggestedActionSchema = z.object({
   proposed_payload: z.record(z.string(), z.unknown()).default({}),
   edited_payload: z.record(z.string(), z.unknown()).nullable().optional(),
   status: ApprovalStatusSchema,
+  delivery_state: z.string().optional().default('delivered'),
+  delivery_reason: z.string().nullable().optional(),
   rejection_reason: z.string().nullable().optional(),
   executed_memory_id: z.string().nullable().optional(),
   created_at: z.string(),

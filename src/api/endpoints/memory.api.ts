@@ -1,5 +1,26 @@
 import { axiosClient } from '../axiosClient';
-import { MemoryItem, MemoryItemSchema, MemoryListSchema } from '../schemas/memory.schema';
+import {
+  FollowUpStatus,
+  MemoryItem,
+  MemoryItemSchema,
+  MemoryListSchema,
+} from '../schemas/memory.schema';
+import { AlarmItem } from '../schemas/alarm.schema';
+
+export interface ContactSummary {
+  contact: string;
+  confirmed_memories: number;
+  pending_follow_ups: number;
+  scheduled_alarms: number;
+  linked_by: string;
+}
+
+export interface ContactTimelineResponse {
+  contact: string;
+  confirmed_memories: MemoryItem[];
+  pending_follow_ups: MemoryItem[];
+  scheduled_alarms: AlarmItem[];
+}
 
 function parseOrThrow<T>(result: { success: boolean; data?: T }, fallbackMsg: string): T {
   if (!result.success) {
@@ -9,10 +30,19 @@ function parseOrThrow<T>(result: { success: boolean; data?: T }, fallbackMsg: st
 }
 
 export const memoryApi = {
-  async getMemories(params?: { query?: string; source?: string }): Promise<MemoryItem[]> {
+  async getMemories(params?: {
+    query?: string;
+    source?: string;
+    follow_up_status?: string;
+    contact?: string;
+  }): Promise<MemoryItem[]> {
     const queryParams: Record<string, string> = {};
     if (params?.query?.trim()) queryParams.query = params.query.trim();
     if (params?.source && params.source !== 'all') queryParams.source = params.source;
+    if (params?.follow_up_status && params.follow_up_status !== 'all') {
+      queryParams.follow_up_status = params.follow_up_status;
+    }
+    if (params?.contact?.trim()) queryParams.contact = params.contact.trim();
 
     const { data } = await axiosClient.get('/memories', { params: queryParams });
     return parseOrThrow(
@@ -35,13 +65,42 @@ export const memoryApi = {
 
   async updateMemory(
     memoryId: string,
-    payload: { title?: string; summary?: string; contact?: string }
+    payload: {
+      title?: string;
+      summary?: string;
+      contact?: string;
+      follow_up_status?: FollowUpStatus;
+      depends_on?: string;
+    }
   ): Promise<MemoryItem> {
     const { data } = await axiosClient.patch(`/memories/${memoryId}`, payload);
     return parseOrThrow(
       MemoryItemSchema.safeParse(data),
       'Updated memory response did not match the expected format.'
     );
+  },
+
+  async updateMemoryContact(memoryId: string, contact: string | null): Promise<MemoryItem> {
+    const { data } = await axiosClient.patch(`/memories/${memoryId}/contact`, { contact });
+    return parseOrThrow(
+      MemoryItemSchema.safeParse(data),
+      'Updated contact response did not match the expected format.'
+    );
+  },
+
+  async getContacts(): Promise<{
+    contacts: ContactSummary[];
+    search_mode: { mode: string; label: string; semantic_available: boolean };
+  }> {
+    const { data } = await axiosClient.get('/memories/contacts');
+    return data;
+  },
+
+  async getContactTimeline(contactName: string): Promise<ContactTimelineResponse> {
+    const { data } = await axiosClient.get(
+      `/memories/contacts/${encodeURIComponent(contactName)}/timeline`
+    );
+    return data as ContactTimelineResponse;
   },
 
   async forgetMemory(memoryId: string): Promise<void> {

@@ -1,7 +1,8 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { StyleSheet, Vibration, View } from 'react-native';
 import { Button, Dialog, Portal, Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import * as Notifications from 'expo-notifications';
 import { useAlarmModalStore } from '../../store/useAlarmModalStore';
 import { alarmsApi } from '../../api/endpoints/alarms.api';
 import { queryClient } from '../../api/queryClient';
@@ -10,8 +11,28 @@ import { theme } from '../../theme';
 export function ActiveAlarmModal() {
   const { activeAlarm, closeAlarmModal } = useAlarmModalStore();
 
+  // Continuous alarm vibration pattern (stops automatically after 8s or immediately on Dismiss/Snooze)
+  useEffect(() => {
+    if (!activeAlarm) {
+      Vibration.cancel();
+      return;
+    }
+    Vibration.vibrate([0, 700, 300, 700, 300, 700, 300], true);
+    const autoStop = setTimeout(() => Vibration.cancel(), 8000);
+    return () => {
+      clearTimeout(autoStop);
+      Vibration.cancel();
+    };
+  }, [activeAlarm]);
+
+  const stopRinging = () => {
+    Vibration.cancel();
+    Notifications.dismissAllNotificationsAsync().catch(() => {});
+  };
+
   const handleSnooze = async () => {
     if (!activeAlarm) return;
+    stopRinging();
     const alarmId = activeAlarm.alarmId;
     closeAlarmModal();
     if (alarmId && alarmId !== 'test-alarm') {
@@ -23,6 +44,7 @@ export function ActiveAlarmModal() {
 
   const handleDismiss = async () => {
     if (!activeAlarm) return;
+    stopRinging();
     const alarmId = activeAlarm.alarmId;
     closeAlarmModal();
     if (alarmId && alarmId !== 'test-alarm') {
@@ -34,10 +56,10 @@ export function ActiveAlarmModal() {
 
   return (
     <Portal>
-      <Dialog visible={Boolean(activeAlarm)} onDismiss={closeAlarmModal}>
+      <Dialog visible={Boolean(activeAlarm)} onDismiss={handleDismiss}>
         <Dialog.Content style={styles.content}>
           <View style={styles.iconCircle}>
-            <MaterialCommunityIcons name="alarm-light" size={32} color={theme.colors.danger} />
+            <MaterialCommunityIcons name="alarm-light" size={34} color={theme.colors.danger} />
           </View>
           <Text style={styles.title}>MemoSphere Alarm</Text>
           <Text style={styles.label}>{activeAlarm?.label}</Text>
@@ -59,8 +81,8 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   iconCircle: {
-    width: 60,
-    height: 60,
+    width: 64,
+    height: 64,
     borderRadius: theme.radius.pill,
     backgroundColor: theme.colors.dangerSoft,
     alignItems: 'center',

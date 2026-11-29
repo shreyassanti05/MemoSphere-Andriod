@@ -21,6 +21,8 @@ export const PREVIEW_DETECTIONS: DetectionGroup[] = [
         description: 'Save meeting commitment with Ananya Mehta to Unified Memory.',
         proposed_payload: { memory_type: 'meeting', event_time: 'Friday, 11:00 AM' },
         status: 'pending',
+        delivery_state: 'delivered',
+        delivery_reason: 'Preview sample action',
         created_at: new Date().toISOString(),
       },
     ],

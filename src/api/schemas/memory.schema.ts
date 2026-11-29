@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+export const FollowUpStatusSchema = z.enum(['none', 'pending', 'completed', 'postponed']);
+export type FollowUpStatus = z.infer<typeof FollowUpStatusSchema>;
+
 export const MemoryItemSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -7,12 +10,16 @@ export const MemoryItemSchema = z.object({
   source: z.string(),
   memory_type: z.string(),
   contact: z.string().nullable().optional(),
+  contact_linked_by: z.string().nullable().optional(),
+  contact_linked_at: z.string().nullable().optional(),
   event_time: z.string().nullable().optional(),
+  follow_up_status: FollowUpStatusSchema.optional().default('pending'),
+  depends_on: z.string().nullable().optional(),
+  embedding_model: z.string().nullable().optional(),
   is_test_data: z.boolean().optional().default(false),
   created_at: z.string(),
   updated_at: z.string().optional(),
 });
 
 export type MemoryItem = z.infer<typeof MemoryItemSchema>;
-
 export const MemoryListSchema = z.array(MemoryItemSchema);

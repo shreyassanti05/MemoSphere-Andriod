@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { AppState } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -33,7 +34,6 @@ export function useScreenObserver() {
 
   const nativeAvailable = isScreenObserverAvailable();
 
-  // Listen for live frames & state changes from the native Kotlin MediaProjection module
   useEffect(() => {
     if (!nativeAvailable) return;
 
@@ -50,6 +50,10 @@ export function useScreenObserver() {
     });
 
     const frameSub = addFrameCapturedListener(async (frame) => {
+      // NEVER analyze MemoSphere itself while MemoSphere is in the foreground!
+      if (AppState.currentState === 'active') {
+        return;
+      }
       if (inFlightRef.current || useAppModeStore.getState().previewMode) return;
       inFlightRef.current = true;
       setAnalyzing(true);
@@ -84,7 +88,7 @@ export function useScreenObserver() {
     const res = await startScreenCapture();
     if (res.state === 'started') {
       setActive(true, true);
-      setLastResult('Live Android capture active. Switch to Gmail/WhatsApp — detections go to Approvals.', null);
+      setLastResult('Live capture active — switch to Gmail, WhatsApp, or Call Logs (MemoSphere itself is ignored).', null);
     } else if (res.state === 'denied') {
       setActive(false, false);
       setError('Screen capture permission was denied.');
@@ -92,7 +96,7 @@ export function useScreenObserver() {
       setActive(false, false);
       setError(
         res.detail ||
-          'Install your standalone MemoSphere APK for live capture, or tap Screenshot below in Expo Go.'
+          'Install your MemoSphere Development APK for live capture, or tap Screenshot below.'
       );
     }
   };

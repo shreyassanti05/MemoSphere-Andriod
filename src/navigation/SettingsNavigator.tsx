@@ -4,6 +4,8 @@ import { SettingsStackParamList } from './types';
 import { SettingsHomeScreen } from '../screens/settings/SettingsHomeScreen';
 import { ProfileScreen } from '../screens/settings/ProfileScreen';
 import { PrivacyScreen } from '../screens/settings/PrivacyScreen';
+import { TimelineScreen } from '../screens/settings/TimelineScreen';
+import { IntelligenceScreen } from '../screens/settings/IntelligenceScreen';
 import { PermissionsScreen } from '../screens/settings/PermissionsScreen';
 import { IntegrationsScreen } from '../screens/settings/IntegrationsScreen';
 
@@ -28,7 +30,17 @@ export function SettingsNavigator() {
       <Stack.Screen
         name="Privacy"
         component={PrivacyScreen}
-        options={{ title: 'Privacy & Alarm Rules' }}
+        options={{ title: 'Focus, Privacy & Alarms' }}
+      />
+      <Stack.Screen
+        name="Timeline"
+        component={TimelineScreen}
+        options={{ title: 'Personal Context Timeline' }}
+      />
+      <Stack.Screen
+        name="Intelligence"
+        component={IntelligenceScreen}
+        options={{ title: 'Local Intelligence Status' }}
       />
       <Stack.Screen
         name="Permissions"

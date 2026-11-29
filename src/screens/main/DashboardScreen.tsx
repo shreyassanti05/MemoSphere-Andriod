@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Chip, IconButton, Text } from 'react-native-paper';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -11,11 +11,12 @@ import { ScreenContainer } from '../../components/ScreenContainer';
 import { SurfaceCard } from '../../components/SurfaceCard';
 import { LoadingState } from '../../components/common/LoadingState';
 import { OfflineBanner } from '../../components/common/OfflineBanner';
+import { DailyBriefingCard } from '../../components/dashboard/DailyBriefingCard';
 import { ObserverPanel } from '../../features/observer/components/ObserverPanel';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import { useAppModeStore } from '../../store/useAppModeStore';
 import { useBackendHealth, ConnectionStatus } from '../../hooks/useBackendHealth';
-import { dashboardApi, DashboardSummary } from '../../api/endpoints/dashboard.api';
+import { DailyBriefing, dashboardApi, DashboardSummary } from '../../api/endpoints/dashboard.api';
 import { MOCK_DASHBOARD_OVERVIEW } from '../../features/dashboard/dashboard.mock';
 import { ENV } from '../../config/env';
 import { ApiError } from '../../types/contracts';
@@ -60,6 +61,10 @@ export function DashboardScreen({ navigation }: Props) {
   const { user, isPreviewSession } = useAuth();
   const previewMode = useAppModeStore((s) => s.previewMode);
   const setPreviewMode = useAppModeStore((s) => s.setPreviewMode);
+  const [briefingDismissed, setBriefingDismissed] = useState(false);
+
+  const userTimezone =
+    Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
 
   const { status, error, retry } = useBackendHealth();
   const meta = STATUS_META[status];
@@ -68,6 +73,12 @@ export function DashboardScreen({ navigation }: Props) {
     queryKey: ['dashboard-summary'],
     queryFn: dashboardApi.getSummary,
     enabled: !previewMode && status === 'connected',
+  });
+
+  const briefingQuery = useQuery<DailyBriefing, ApiError>({
+    queryKey: ['daily-briefing', userTimezone],
+    queryFn: () => dashboardApi.getBriefing(userTimezone),
+    enabled: !previewMode && status === 'connected' && !briefingDismissed,
   });
 
   const pendingCount = previewMode
@@ -100,6 +111,15 @@ export function DashboardScreen({ navigation }: Props) {
         />
       </View>
 
+      {/* Sprint 1: Calm Daily Briefing — "What matters today?" */}
+      {!previewMode && !briefingDismissed && briefingQuery.data ? (
+        <DailyBriefingCard
+          briefing={briefingQuery.data}
+          onDismiss={() => setBriefingDismissed(true)}
+          onNavigateTab={(tab) => navigation.navigate(tab)}
+        />
+      ) : null}
+
       <SurfaceCard style={styles.statusCard}>
         <View style={styles.rowBetween}>
           <View style={styles.statusLeft}>
@@ -122,8 +142,10 @@ export function DashboardScreen({ navigation }: Props) {
                 onPress={() => {
                   retry();
                   summaryQuery.refetch();
+                  setBriefingDismissed(false);
+                  briefingQuery.refetch();
                 }}
-                accessibilityLabel="Refresh status and counts"
+                accessibilityLabel="Refresh status and briefing"
               />
             ) : null}
             <Chip
@@ -173,7 +195,6 @@ export function DashboardScreen({ navigation }: Props) {
         </Button>
       </SurfaceCard>
 
-      {/* Day 6 Screen Observer Panel */}
       <ObserverPanel onOpenApprovals={() => navigation.navigate('Approvals')} />
 
       <View style={styles.rowBetween}>

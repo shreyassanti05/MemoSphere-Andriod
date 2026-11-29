@@ -8,10 +8,13 @@ import {
   UserSettingsSchema,
 } from '../schemas/auth.schema';
 
-/**
- * Backend Authentication, Profile & Settings API module.
- * Align exact route paths with your friend's FastAPI backend if any differ.
- */
+export interface FocusTestResult {
+  decision: 'deliver' | 'hold_for_briefing' | 'suppress';
+  reason: string;
+  delivered_today: number;
+  max_daily_suggestions: number;
+}
+
 export const authApi = {
   async register(payload: {
     email: string;
@@ -56,5 +59,17 @@ export const authApi = {
   async updateSettings(payload: Partial<UserSettings>): Promise<UserSettings> {
     const { data } = await axiosClient.patch('/users/me/settings', payload);
     return UserSettingsSchema.parse(data);
+  },
+
+  async pauseSuggestions(duration: '1h' | 'tomorrow' | 'resume'): Promise<UserSettings> {
+    const { data } = await axiosClient.post('/users/me/settings/pause', { duration });
+    return UserSettingsSchema.parse(data);
+  },
+
+  async testFocusPolicy(sampleType: 'normal' | 'important'): Promise<FocusTestResult> {
+    const { data } = await axiosClient.post('/users/me/settings/test-focus', {
+      sample_type: sampleType,
+    });
+    return data as FocusTestResult;
   },
 };

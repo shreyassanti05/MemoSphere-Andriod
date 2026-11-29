@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text } from 'react-native-paper';
+import { Button, Text } from 'react-native-paper';
 import { SurfaceCard } from '../SurfaceCard';
 import { SuggestedActionRow } from './SuggestedActionRow';
 import { DetectionGroup } from '../../api/schemas/detection.schema';
 import { SuggestedAction } from '../../api/schemas/approval.schema';
+import { intelligenceApi } from '../../api/endpoints/intelligence.api';
 import { theme } from '../../theme';
 
 interface DetectionGroupCardProps {
@@ -22,11 +23,19 @@ export function DetectionGroupCard({
   onEdit,
   onReject,
 }: DetectionGroupCardProps) {
+  const [ocrCleared, setOcrCleared] = useState(false);
   const sourceColors = theme.colors.channels as Record<string, string>;
   const badgeColor = sourceColors[group.source.toLowerCase()] || theme.colors.primary;
   const detectedLabel = group.detected_at
     ? new Date(group.detected_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     : '';
+
+  const handleClearOcr = async () => {
+    try {
+      await intelligenceApi.clearExtractedOcrText(group.id);
+      setOcrCleared(true);
+    } catch {}
+  };
 
   return (
     <SurfaceCard style={styles.card}>
@@ -48,6 +57,21 @@ export function DetectionGroupCard({
 
       {group.contact ? <Text style={styles.contact}>{group.contact}</Text> : null}
       <Text style={styles.summary}>{group.summary}</Text>
+
+      {group.classification_reason ? (
+        <View style={styles.whyBox}>
+          <Text style={styles.whyText}>
+            Why classified: {group.classification_reason}
+          </Text>
+          {group.has_extracted_text && !ocrCleared ? (
+            <Button mode="text" compact onPress={handleClearOcr} style={styles.clearOcrBtn}>
+              Delete extracted OCR text
+            </Button>
+          ) : ocrCleared ? (
+            <Text style={styles.clearedText}>Extracted OCR text cleared.</Text>
+          ) : null}
+        </View>
+      ) : null}
 
       <Text style={styles.subLabel}>
         Suggested Actions ({group.suggested_actions.length})
@@ -112,6 +136,26 @@ const styles = StyleSheet.create({
   },
   summary: {
     ...theme.typography.body,
+  },
+  whyBox: {
+    backgroundColor: theme.colors.primarySoft,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: theme.radius.sm,
+    gap: 2,
+  },
+  whyText: {
+    fontSize: 11,
+    color: theme.colors.primary,
+    fontWeight: '600',
+  },
+  clearOcrBtn: {
+    alignSelf: 'flex-start',
+    marginTop: -2,
+  },
+  clearedText: {
+    fontSize: 11,
+    color: theme.colors.textSecondary,
   },
   subLabel: {
     ...theme.typography.caption,

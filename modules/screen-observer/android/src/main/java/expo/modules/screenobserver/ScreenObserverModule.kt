@@ -18,15 +18,8 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.ByteArrayOutputStream
+import kotlin.math.abs
 
-/**
- * Full Day 7 Android MediaProjection Screen Observer Module:
- * - Requests explicit Android system consent
- * - Starts visible Foreground Service (mediaProjection)
- * - Captures downscaled JPEG frames every 8 seconds via VirtualDisplay + ImageReader
- * - Skips identical consecutive frames to save battery & API calls
- * - Releases all resources cleanly on Stop or system interruption
- */
 class ScreenObserverModule : Module() {
   private val requestCode = 40921
   private val captureIntervalMs = 8000L
@@ -81,19 +74,32 @@ class ScreenObserverModule : Module() {
       val data: Intent? = payload.data
       val activity = appContext.currentActivity
       if (payload.resultCode == Activity.RESULT_OK && data != null && activity != null) {
+        // Android 14/15: wait until ScreenCaptureForegroundService calls startForeground() BEFORE getMediaProjection()
+        ScreenCaptureForegroundService.onForegroundReady = {
+          mainHandler.post {
+            try {
+              val manager = activity.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+              val projection = manager.getMediaProjection(payload.resultCode, data)
+              if (projection == null) {
+                releaseAll("unavailable", "Failed to start MediaProjection")
+                promise?.resolve(mapOf("state" to "unavailable", "detail" to "Failed to start MediaProjection"))
+              } else {
+                mediaProjection = projection
+                projection.registerCallback(projectionCallback, mainHandler)
+                setupVirtualDisplay(activity, projection)
+                isCapturing = true
+                lastFrameSignature = 0
+                mainHandler.postDelayed(frameRunnable, 2000L)
+                sendEvent("onCaptureStateChange", mapOf("state" to "started", "detail" to "Live observation active"))
+                promise?.resolve(mapOf("state" to "started"))
+              }
+            } catch (e: Exception) {
+              releaseAll("unavailable", e.message ?: "MediaProjection failed")
+              promise?.resolve(mapOf("state" to "unavailable", "detail" to (e.message ?: "MediaProjection failed")))
+            }
+          }
+        }
         startForegroundServiceCompat(activity)
-        val manager = activity.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        val projection = manager.getMediaProjection(payload.resultCode, data)
-        mediaProjection = projection
-        projection.registerCallback(projectionCallback, mainHandler)
-
-        setupVirtualDisplay(activity, projection)
-        isCapturing = true
-        lastFrameSignature = 0
-        mainHandler.postDelayed(frameRunnable, 2000L)
-
-        sendEvent("onCaptureStateChange", mapOf("state" to "started", "detail" to "Live observation active"))
-        promise?.resolve(mapOf("state" to "started"))
       } else {
         sendEvent("onCaptureStateChange", mapOf("state" to "denied", "detail" to "User denied screen capture"))
         promise?.resolve(mapOf("state" to "denied"))
@@ -157,9 +163,8 @@ class ScreenObserverModule : Module() {
       cropped.recycle()
       val bytes = out.toByteArray()
 
-      // Lightweight change detection: skip nearly identical consecutive frames
       val signature = bytes.size / 1024
-      if (lastFrameSignature != 0 && kotlin.math.abs(signature - lastFrameSignature) < 2) {
+      if (lastFrameSignature != 0 && abs(signature - lastFrameSignature) < 2) {
         return
       }
       lastFrameSignature = signature
@@ -174,6 +179,7 @@ class ScreenObserverModule : Module() {
 
   private fun releaseAll(state: String, detail: String) {
     isCapturing = false
+    ScreenCaptureForegroundService.onForegroundReady = null
     mainHandler.removeCallbacks(frameRunnable)
     try { virtualDisplay?.release() } catch (_: Exception) {}
     try { imageReader?.close() } catch (_: Exception) {}

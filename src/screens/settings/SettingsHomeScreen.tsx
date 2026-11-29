@@ -25,16 +25,32 @@ export function SettingsHomeScreen({ navigation }: Props) {
         />
         <Divider />
         <List.Item
-          title="Privacy & Alarm Rules"
-          description="Meeting lead time, missed-call days & memory retention"
+          title="Focus, Privacy & Alarm Rules"
+          description="Quiet hours, daily cap, Pause, Important Only & retention"
           left={(props) => <List.Icon {...props} icon="shield-lock-outline" />}
           right={(props) => <List.Icon {...props} icon="chevron-right" />}
           onPress={() => navigation.navigate('Privacy')}
         />
         <Divider />
         <List.Item
+          title="Personal Context Timeline"
+          description="See what MemoSphere detected, saved, and acted on"
+          left={(props) => <List.Icon {...props} icon="timeline-clock-outline" />}
+          right={(props) => <List.Icon {...props} icon="chevron-right" />}
+          onPress={() => navigation.navigate('Timeline')}
+        />
+        <Divider />
+        <List.Item
+          title="Local Intelligence Status"
+          description="Backend OCR, Semantic Search & Priority Learner mode"
+          left={(props) => <List.Icon {...props} icon="cpu-64-bit" />}
+          right={(props) => <List.Icon {...props} icon="chevron-right" />}
+          onPress={() => navigation.navigate('Intelligence')}
+        />
+        <Divider />
+        <List.Item
           title="Permissions & Screen Capture Test"
-          description="Notification status & Android MediaProjection prototype"
+          description="Notification status & Android MediaProjection"
           left={(props) => <List.Icon {...props} icon="cellphone-check" />}
           right={(props) => <List.Icon {...props} icon="chevron-right" />}
           onPress={() => navigation.navigate('Permissions')}
