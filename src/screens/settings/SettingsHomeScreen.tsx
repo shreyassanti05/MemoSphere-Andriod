@@ -17,6 +17,30 @@ export function SettingsHomeScreen({ navigation }: Props) {
     <ScreenContainer>
       <SurfaceCard style={styles.listCard}>
         <List.Item
+          title="Remember This (Quick Capture)"
+          description="Save text as memory, reminder, or project item"
+          left={(props) => <List.Icon {...props} icon="bookmark-plus-outline" />}
+          right={(props) => <List.Icon {...props} icon="chevron-right" />}
+          onPress={() => navigation.navigate('Remember')}
+        />
+        <Divider />
+        <List.Item
+          title="Projects & Life Areas"
+          description="Group memories & alarms into Work, Studies, Family & Projects"
+          left={(props) => <List.Icon {...props} icon="folder-multiple-outline" />}
+          right={(props) => <List.Icon {...props} icon="chevron-right" />}
+          onPress={() => navigation.navigate('Projects')}
+        />
+        <Divider />
+        <List.Item
+          title="Weekly Review"
+          description="Completed work, open follow-ups & next week's priorities"
+          left={(props) => <List.Icon {...props} icon="calendar-check-outline" />}
+          right={(props) => <List.Icon {...props} icon="chevron-right" />}
+          onPress={() => navigation.navigate('WeeklyReview')}
+        />
+        <Divider />
+        <List.Item
           title="Profile & Account"
           description={user?.email || 'View and update your profile'}
           left={(props) => <List.Icon {...props} icon="account-circle-outline" />}

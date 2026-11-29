@@ -6,6 +6,9 @@ import { ProfileScreen } from '../screens/settings/ProfileScreen';
 import { PrivacyScreen } from '../screens/settings/PrivacyScreen';
 import { TimelineScreen } from '../screens/settings/TimelineScreen';
 import { IntelligenceScreen } from '../screens/settings/IntelligenceScreen';
+import { ProjectsScreen } from '../screens/settings/ProjectsScreen';
+import { WeeklyReviewScreen } from '../screens/settings/WeeklyReviewScreen';
+import { RememberScreen } from '../screens/settings/RememberScreen';
 import { PermissionsScreen } from '../screens/settings/PermissionsScreen';
 import { IntegrationsScreen } from '../screens/settings/IntegrationsScreen';
 
@@ -41,6 +44,21 @@ export function SettingsNavigator() {
         name="Intelligence"
         component={IntelligenceScreen}
         options={{ title: 'Local Intelligence Status' }}
+      />
+      <Stack.Screen
+        name="Projects"
+        component={ProjectsScreen}
+        options={{ title: 'Projects & Life Areas' }}
+      />
+      <Stack.Screen
+        name="WeeklyReview"
+        component={WeeklyReviewScreen}
+        options={{ title: 'Weekly Review' }}
+      />
+      <Stack.Screen
+        name="Remember"
+        component={RememberScreen}
+        options={{ title: 'Remember This' }}
       />
       <Stack.Screen
         name="Permissions"

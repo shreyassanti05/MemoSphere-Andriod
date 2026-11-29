@@ -45,10 +45,39 @@ class ScreenObserverModule : Module() {
     }
   }
 
+  private fun consumeSharedText(intent: Intent?): String? {
+    if (intent == null) return null
+    if (intent.action != Intent.ACTION_SEND) return null
+    val mime = intent.type ?: ""
+    if (!mime.startsWith("text/")) return null
+
+    val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
+    val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim()
+    if (text.isNullOrEmpty() && subject.isNullOrEmpty()) return null
+
+    // Clear extras after reading so the same share does not re-trigger on reload
+    intent.removeExtra(Intent.EXTRA_TEXT)
+    intent.removeExtra(Intent.EXTRA_SUBJECT)
+    intent.action = Intent.ACTION_MAIN
+
+    return when {
+      !subject.isNullOrEmpty() && !text.isNullOrEmpty() && !text.startsWith(subject) ->
+        "$subject\n$text"
+      !text.isNullOrEmpty() -> text
+      else -> subject
+    }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("MemoSphereScreenObserver")
 
-    Events("onCaptureStateChange", "onFrameCaptured")
+    Events("onCaptureStateChange", "onFrameCaptured", "onSharedText")
+
+    AsyncFunction("getSharedText") { promise: Promise ->
+      val activity = appContext.currentActivity
+      val shared = consumeSharedText(activity?.intent)
+      promise.resolve(shared)
+    }
 
     AsyncFunction("startCapture") { promise: Promise ->
       val activity = appContext.currentActivity
@@ -64,6 +93,13 @@ class ScreenObserverModule : Module() {
     AsyncFunction("stopCapture") { promise: Promise ->
       releaseAll("stopped", "Stopped by user")
       promise.resolve(mapOf("state" to "stopped"))
+    }
+
+    OnNewIntent { intent ->
+      val shared = consumeSharedText(intent)
+      if (!shared.isNullOrEmpty()) {
+        sendEvent("onSharedText", mapOf("text" to shared))
+      }
     }
 
     OnActivityResult { _, payload ->

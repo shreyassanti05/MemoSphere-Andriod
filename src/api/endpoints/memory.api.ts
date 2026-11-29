@@ -1,6 +1,7 @@
 import { axiosClient } from '../axiosClient';
 import {
   FollowUpStatus,
+  LifeArea,
   MemoryItem,
   MemoryItemSchema,
   MemoryListSchema,
@@ -34,6 +35,8 @@ export const memoryApi = {
     query?: string;
     source?: string;
     follow_up_status?: string;
+    life_area?: string;
+    project_id?: string;
     contact?: string;
   }): Promise<MemoryItem[]> {
     const queryParams: Record<string, string> = {};
@@ -42,6 +45,10 @@ export const memoryApi = {
     if (params?.follow_up_status && params.follow_up_status !== 'all') {
       queryParams.follow_up_status = params.follow_up_status;
     }
+    if (params?.life_area && params.life_area !== 'all') {
+      queryParams.life_area = params.life_area;
+    }
+    if (params?.project_id?.trim()) queryParams.project_id = params.project_id.trim();
     if (params?.contact?.trim()) queryParams.contact = params.contact.trim();
 
     const { data } = await axiosClient.get('/memories', { params: queryParams });
@@ -71,6 +78,8 @@ export const memoryApi = {
       contact?: string;
       follow_up_status?: FollowUpStatus;
       depends_on?: string;
+      life_area?: LifeArea;
+      project_id?: string | null;
     }
   ): Promise<MemoryItem> {
     const { data } = await axiosClient.patch(`/memories/${memoryId}`, payload);

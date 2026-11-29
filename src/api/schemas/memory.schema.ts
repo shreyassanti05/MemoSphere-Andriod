@@ -3,6 +3,16 @@ import { z } from 'zod';
 export const FollowUpStatusSchema = z.enum(['none', 'pending', 'completed', 'postponed']);
 export type FollowUpStatus = z.infer<typeof FollowUpStatusSchema>;
 
+export const LifeAreaSchema = z.enum([
+  'work',
+  'studies',
+  'personal',
+  'health',
+  'family',
+  'projects',
+]);
+export type LifeArea = z.infer<typeof LifeAreaSchema>;
+
 export const MemoryItemSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -15,6 +25,8 @@ export const MemoryItemSchema = z.object({
   event_time: z.string().nullable().optional(),
   follow_up_status: FollowUpStatusSchema.optional().default('pending'),
   depends_on: z.string().nullable().optional(),
+  life_area: z.string().nullable().optional(),
+  project_id: z.string().nullable().optional(),
   embedding_model: z.string().nullable().optional(),
   is_test_data: z.boolean().optional().default(false),
   created_at: z.string(),

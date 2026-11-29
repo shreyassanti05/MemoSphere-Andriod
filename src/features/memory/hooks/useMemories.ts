@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { memoryApi } from '../../../api/endpoints/memory.api';
-import { FollowUpStatus, MemoryItem } from '../../../api/schemas/memory.schema';
+import { FollowUpStatus, LifeArea, MemoryItem } from '../../../api/schemas/memory.schema';
 import { PREVIEW_MEMORIES } from '../memory.mock';
 import { useAppModeStore } from '../../../store/useAppModeStore';
 import { ApiError } from '../../../types/contracts';
@@ -9,17 +9,25 @@ export function useMemories(filters: {
   query: string;
   source: string;
   followUpFilter?: string;
+  lifeArea?: string;
 }) {
   const queryClient = useQueryClient();
   const previewMode = useAppModeStore((s) => s.previewMode);
 
   const listQuery = useQuery<MemoryItem[], ApiError>({
-    queryKey: ['memories', filters.query, filters.source, filters.followUpFilter || 'all'],
+    queryKey: [
+      'memories',
+      filters.query,
+      filters.source,
+      filters.followUpFilter || 'all',
+      filters.lifeArea || 'all',
+    ],
     queryFn: () =>
       memoryApi.getMemories({
         query: filters.query,
         source: filters.source,
         follow_up_status: filters.followUpFilter,
+        life_area: filters.lifeArea,
       }),
     enabled: !previewMode,
   });
@@ -28,12 +36,21 @@ export function useMemories(filters: {
     queryClient.invalidateQueries({ queryKey: ['memories'] });
     queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
     queryClient.invalidateQueries({ queryKey: ['daily-briefing'] });
+    queryClient.invalidateQueries({ queryKey: ['weekly-review'] });
+    queryClient.invalidateQueries({ queryKey: ['projects'] });
   };
 
   const updateMutation = useMutation<
     MemoryItem,
     ApiError,
-    { id: string; title?: string; summary?: string; follow_up_status?: FollowUpStatus }
+    {
+      id: string;
+      title?: string;
+      summary?: string;
+      follow_up_status?: FollowUpStatus;
+      life_area?: LifeArea;
+      project_id?: string | null;
+    }
   >({
     mutationFn: ({ id, ...rest }) => memoryApi.updateMemory(id, rest),
     onSuccess: invalidate,

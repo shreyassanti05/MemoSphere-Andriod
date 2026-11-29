@@ -1,4 +1,4 @@
-﻿module.exports = ({ config }) => ({
+module.exports = ({ config }) => ({
   ...config,
   name: 'MemoSphere',
   slug: 'memosphere-android',
@@ -7,7 +7,7 @@
   userInterfaceStyle: 'light',
   android: {
     package: 'com.memosphere.android',
-    versionCode: 1,
+    versionCode: 2,
     adaptiveIcon: {
       backgroundColor: '#4F46E5',
     },
@@ -17,6 +17,13 @@
       'android.permission.FOREGROUND_SERVICE',
       'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION',
       'android.permission.RECEIVE_BOOT_COMPLETED',
+    ],
+    intentFilters: [
+      {
+        action: 'SEND',
+        category: ['DEFAULT'],
+        data: [{ mimeType: 'text/plain' }],
+      },
     ],
   },
   plugins: [

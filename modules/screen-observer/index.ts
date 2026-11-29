@@ -22,6 +22,7 @@ export interface CapturedFrameEvent {
 interface ExpoScreenObserverModule {
   startCapture: () => Promise<{ state: CaptureState; detail?: string }>;
   stopCapture: () => Promise<{ state: CaptureState; detail?: string }>;
+  getSharedText?: () => Promise<string | null>;
   addListener?: (eventName: string, listener: (event: unknown) => void) => { remove: () => void };
 }
 
@@ -53,6 +54,29 @@ export async function stopScreenCapture(): Promise<CaptureStateEvent> {
   const mod = getNativeModule();
   if (!mod) return { state: 'stopped' };
   return mod.stopCapture();
+}
+
+export async function getSharedText(): Promise<string | null> {
+  const mod = getNativeModule();
+  if (!mod || typeof mod.getSharedText !== 'function') return null;
+  try {
+    return await mod.getSharedText();
+  } catch {
+    return null;
+  }
+}
+
+export function addSharedTextListener(
+  listener: (text: string) => void
+): { remove: () => void } {
+  const mod = getNativeModule();
+  if (!mod || typeof mod.addListener !== 'function') return { remove: () => {} };
+  return mod.addListener('onSharedText', (evt) => {
+    const payload = evt as { text?: string };
+    if (payload?.text) {
+      listener(payload.text);
+    }
+  });
 }
 
 export function addCaptureStateListener(

@@ -1,3 +1,5 @@
+import { NavigatorScreenParams } from '@react-navigation/native';
+
 export type AuthStackParamList = {
   Login: undefined;
   Register: undefined;
@@ -18,11 +20,14 @@ export type SettingsStackParamList = {
   Privacy: undefined;
   Timeline: undefined;
   Intelligence: undefined;
+  Projects: undefined;
+  WeeklyReview: undefined;
+  Remember: { initialText?: string } | undefined;
   Permissions: undefined;
   Integrations: undefined;
 };
 
 export type AppStackParamList = {
   MainTabs: undefined;
-  Settings: undefined;
+  Settings: NavigatorScreenParams<SettingsStackParamList> | undefined;
 };

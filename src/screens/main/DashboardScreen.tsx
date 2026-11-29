@@ -111,7 +111,6 @@ export function DashboardScreen({ navigation }: Props) {
         />
       </View>
 
-      {/* Sprint 1: Calm Daily Briefing — "What matters today?" */}
       {!previewMode && !briefingDismissed && briefingQuery.data ? (
         <DailyBriefingCard
           briefing={briefingQuery.data}
@@ -119,6 +118,37 @@ export function DashboardScreen({ navigation }: Props) {
           onNavigateTab={(tab) => navigation.navigate(tab)}
         />
       ) : null}
+
+      {/* Sprint 4 Quick Actions: Remember This, Projects, Weekly Review */}
+      <View style={styles.quickRow}>
+        <Button
+          mode="contained-tonal"
+          compact
+          icon="bookmark-plus-outline"
+          style={styles.quickBtn}
+          onPress={() => navigation.navigate('Settings', { screen: 'Remember' })}
+        >
+          Remember
+        </Button>
+        <Button
+          mode="contained-tonal"
+          compact
+          icon="folder-multiple-outline"
+          style={styles.quickBtn}
+          onPress={() => navigation.navigate('Settings', { screen: 'Projects' })}
+        >
+          Projects
+        </Button>
+        <Button
+          mode="contained-tonal"
+          compact
+          icon="calendar-check-outline"
+          style={styles.quickBtn}
+          onPress={() => navigation.navigate('Settings', { screen: 'WeeklyReview' })}
+        >
+          Review
+        </Button>
+      </View>
 
       <SurfaceCard style={styles.statusCard}>
         <View style={styles.rowBetween}>
@@ -177,7 +207,7 @@ export function DashboardScreen({ navigation }: Props) {
           <View style={styles.assistantInfo}>
             <Text style={styles.bannerTitle}>MemoSphere Assistant</Text>
             <Text style={styles.bannerSubtitle}>
-              Ask about memories, pending follow-ups, or schedules.
+              Ask about memories, pending follow-ups, projects, or schedules.
             </Text>
           </View>
           <MaterialCommunityIcons
@@ -280,6 +310,14 @@ const styles = StyleSheet.create({
   },
   subGreeting: {
     ...theme.typography.body,
+  },
+  quickRow: {
+    flexDirection: 'row',
+    gap: theme.spacing.xs,
+  },
+  quickBtn: {
+    flex: 1,
+    borderRadius: theme.radius.md,
   },
   statusCard: {
     paddingVertical: theme.spacing.md,
