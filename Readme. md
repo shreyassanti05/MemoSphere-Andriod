@@ -9,6 +9,14 @@ MemoSphere is an Android AI personal assistant built to protect your attention i
 - **Human-in-the-Loop Approvals:** The AI asks for your sign-off before taking important actions.
 - **Aurora Indigo UI:** Dark-mode glassmorphic interface designed to be easy on the eyes.
 
+## How It Works
+
+```mermaid
+flowchart LR
+    A[Android App<br/>Expo + Native Kotlin] <-->|HTTPS / WebSockets| B[FastAPI Backend<br/>Docker on Render]
+    B <--> C[(PostgreSQL Database)]
+```
+
 ## Tech Stack
 - **Mobile App:** Expo (React Native), TypeScript, Native Kotlin Module
 - **Backend:** FastAPI (Python), WebSockets (WSS), Rate Limiting
