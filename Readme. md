@@ -1,56 +1,20 @@
-# 🌌 MemoSphere — Anti-Distraction AI Personal Assistant
+# MemoSphere — Anti-Distraction AI Personal Assistant
 
-[![Android](https://img.shields.io/badge/Platform-Android%20(Expo%20%2B%20Kotlin)-3DDC84?logo=android&logoColor=white)](#)
-[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white)](#)
-[![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-4169E1?logo=postgresql&logoColor=white)](#)
-[![Docker](https://img.shields.io/badge/Deploy-Docker%20on%20Render-2496ED?logo=docker&logoColor=white)](#)
-[![Live API Docs](https://img.shields.io/badge/Swagger-Live%20API%20Docs-85EA2D?logo=swagger&logoColor=black)](https://<YOUR_RENDER_URL>/docs)
+MemoSphere is an Android AI personal assistant built to protect your attention instead of spamming you with notifications. It quietly captures context in the background, organizes your memories, and surfaces only what matters through a clean Daily Briefing and human-in-the-loop approvals.
 
-> **Most apps fight for your attention. MemoSphere protects it.**  
-> MemoSphere is a cloud-backed, native Android AI assistant designed around an **anti-distraction philosophy**—capturing context quietly in the background, organizing memories, and surfacing only what matters through structured daily briefings and human-in-the-loop approvals.
+## What It Does
+- **Daily Briefing:** One calm, structured summary of your day instead of noisy push alerts.
+- **Smart Memory & Assistant:** Remembers your context and lets you set reminders or alarms in plain English.
+- **Native Kotlin Screen Observer:** Runs on Android with 3 battery modes (**2.5s Fast**, **4s Balanced**, **8s Battery Saver**) and skips duplicate screens to save battery and data.
+- **Human-in-the-Loop Approvals:** The AI asks for your sign-off before taking important actions.
+- **Aurora Indigo UI:** Dark-mode glassmorphic interface designed to be easy on the eyes.
 
----
+## Tech Stack
+- **Mobile App:** Expo (React Native), TypeScript, Native Kotlin Module
+- **Backend:** FastAPI (Python), WebSockets (WSS), Rate Limiting
+- **Database:** PostgreSQL
+- **Deployment:** Docker on Render
 
-### 🎥 2-Minute Demo & Live Links
-- **Live Interactive API (Swagger UI):** `https://<YOUR_RENDER_URL>/docs`
-- **Backend Repository:** [`MemoSphere-Backend`](https://github.com/<YOUR_USERNAME>/MemoSphere-Backend)
-- **Demo Video:** `[Insert YouTube / Loom / LinkedIn Video Link]`
-
-<!-- Replace with 3 side-by-side Android screenshots or a 15-second GIF -->
-| Daily Briefing | Smart Memory & Assistant | Screen Observer Controls |
-| :---: | :---: | :---: |
-| ![Daily Briefing](./assets/briefing.png) | ![Assistant](./assets/assistant.png) | ![Observer](./assets/observer.png) |
-
----
-
-## ✨ Key Engineering Highlights
-
-- **🧠 Smart Memory & Context Capture:** Persists structured personal context and recalls relevant details without forcing manual note-taking.
-- **📱 Native Kotlin Screen Observer:** Custom Android native module with configurable observation intervals (**2.5s Fast**, **4s Balanced**, **8s Battery Saver**) and built-in **duplicate frame/content detection** to cut redundant network calls and save battery.
-- **🛡️ Human-in-the-Loop Approvals:** High-impact assistant actions require explicit user approval before execution.
-- **☀️ Anti-Distraction Daily Briefing:** Consolidates reminders, alarms, and priorities into a calm, structured digest instead of noisy push notifications.
-- **🗣️ Natural-Language Reminders & Alarms:** Schedule tasks and alerts conversationally.
-- **⚡ Real-Time Cloud Backend:** Containerized FastAPI service on Render supporting **HTTPS REST + WSS WebSockets**, PostgreSQL persistence, rate limiting, and environment-based config.
-- **🎨 Aurora Indigo UI:** Dark-mode glassmorphic mobile interface engineered for low visual fatigue.
-
----
-
-## 🏗️ System Architecture
-
-```mermaid
-flowchart LR
-    subgraph Android["📱 Android App (Expo React Native)"]
-        UI["Aurora Indigo Glassmorphic UI\n(Briefing • Chat • Approvals • Alarms)"]
-        KO["Native Kotlin Module\n(Screen Observer: 2.5s / 4s / 8s\n+ Duplicate Detection)"]
-        KO --> UI
-    end
-
-    subgraph Cloud["☁️ Render Cloud (Dockerized)"]
-        API["FastAPI Backend\n(REST + WebSockets)\nRate Limiting • Env Config"]
-        AI["AI Orchestration Layer\n(Memory • NL Reminders • Briefings)"]
-        DB[("PostgreSQL\nMemories • Tasks • Approvals")]
-        API <--> AI
-        API <--> DB
-    end
-
-    UI <== "HTTPS / WSS" ==> API
+## Links
+- **Live API Docs (Swagger):** `PASTE_YOUR_RENDER_URL_HERE/docs`
+- **Demo Video:** *(Coming soon)*
