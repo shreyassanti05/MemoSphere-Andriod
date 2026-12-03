@@ -7,7 +7,7 @@ module.exports = ({ config }) => ({
   userInterfaceStyle: 'light',
   android: {
     package: 'com.memosphere.android',
-    versionCode: 2,
+    versionCode: 3,
     adaptiveIcon: {
       backgroundColor: '#4F46E5',
     },
@@ -18,15 +18,9 @@ module.exports = ({ config }) => ({
       'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION',
       'android.permission.RECEIVE_BOOT_COMPLETED',
     ],
-    intentFilters: [
-      {
-        action: 'SEND',
-        category: ['DEFAULT'],
-        data: [{ mimeType: 'text/plain' }],
-      },
-    ],
   },
   plugins: [
+    './plugins/withAndroidShareIntent',
     'expo-secure-store',
     'expo-notifications',
     [
