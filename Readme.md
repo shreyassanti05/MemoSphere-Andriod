@@ -24,5 +24,5 @@ flowchart LR
 - **Deployment:** Docker on Render
 
 ## Links
-- **Live API Docs (Swagger):** `PASTE_YOUR_RENDER_URL_HERE/docs`
+- **Live API Docs (Swagger):** https://memosphere-backend.onrender.com/docs
 - **Demo Video:** *(Coming soon)*
