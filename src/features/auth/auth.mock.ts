@@ -24,4 +24,6 @@ export const PREVIEW_DEFAULT_SETTINGS: UserSettings = {
   ocr_enabled: true,
   ocr_max_chars: 2000,
   priority_mode: 'rules',
+  master_pause_enabled: false,
+  master_pause_updated_at: null,
 };

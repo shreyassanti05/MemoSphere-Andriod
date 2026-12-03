@@ -17,6 +17,22 @@ export function SettingsHomeScreen({ navigation }: Props) {
     <ScreenContainer>
       <SurfaceCard style={styles.listCard}>
         <List.Item
+          title="Privacy & Data Controls"
+          description="Pause MemoSphere, disclosures, Export JSON & Delete Account"
+          left={(props) => <List.Icon {...props} icon="lock-check-outline" />}
+          right={(props) => <List.Icon {...props} icon="chevron-right" />}
+          onPress={() => navigation.navigate('DataControls')}
+        />
+        <Divider />
+        <List.Item
+          title="Focus, Privacy & Alarm Rules"
+          description="Master Pause, custom Quiet Hours, daily cap & retention"
+          left={(props) => <List.Icon {...props} icon="shield-lock-outline" />}
+          right={(props) => <List.Icon {...props} icon="chevron-right" />}
+          onPress={() => navigation.navigate('Privacy')}
+        />
+        <Divider />
+        <List.Item
           title="Remember This (Quick Capture)"
           description="Save text as memory, reminder, or project item"
           left={(props) => <List.Icon {...props} icon="bookmark-plus-outline" />}
@@ -41,22 +57,6 @@ export function SettingsHomeScreen({ navigation }: Props) {
         />
         <Divider />
         <List.Item
-          title="Profile & Account"
-          description={user?.email || 'View and update your profile'}
-          left={(props) => <List.Icon {...props} icon="account-circle-outline" />}
-          right={(props) => <List.Icon {...props} icon="chevron-right" />}
-          onPress={() => navigation.navigate('Profile')}
-        />
-        <Divider />
-        <List.Item
-          title="Focus, Privacy & Alarm Rules"
-          description="Quiet hours, daily cap, Pause, Important Only & retention"
-          left={(props) => <List.Icon {...props} icon="shield-lock-outline" />}
-          right={(props) => <List.Icon {...props} icon="chevron-right" />}
-          onPress={() => navigation.navigate('Privacy')}
-        />
-        <Divider />
-        <List.Item
           title="Personal Context Timeline"
           description="See what MemoSphere detected, saved, and acted on"
           left={(props) => <List.Icon {...props} icon="timeline-clock-outline" />}
@@ -70,6 +70,14 @@ export function SettingsHomeScreen({ navigation }: Props) {
           left={(props) => <List.Icon {...props} icon="cpu-64-bit" />}
           right={(props) => <List.Icon {...props} icon="chevron-right" />}
           onPress={() => navigation.navigate('Intelligence')}
+        />
+        <Divider />
+        <List.Item
+          title="Profile & Account"
+          description={user?.email || 'View and update your profile'}
+          left={(props) => <List.Icon {...props} icon="account-circle-outline" />}
+          right={(props) => <List.Icon {...props} icon="chevron-right" />}
+          onPress={() => navigation.navigate('Profile')}
         />
         <Divider />
         <List.Item

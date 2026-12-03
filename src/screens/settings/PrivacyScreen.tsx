@@ -10,6 +10,7 @@ import {
   Text,
   TextInput,
 } from 'react-native-paper';
+import { stopScreenCapture } from 'screen-observer';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { SurfaceCard } from '../../components/SurfaceCard';
 import { LoadingState } from '../../components/common/LoadingState';
@@ -112,6 +113,28 @@ export function PrivacyScreen() {
     }));
   };
 
+  const handleToggleMasterPause = async (paused: boolean) => {
+    if (isPreviewSession) {
+      setSettings((s) => ({ ...s, master_pause_enabled: paused }));
+      return;
+    }
+    try {
+      if (paused) {
+        await stopScreenCapture().catch(() => {});
+      }
+      const updated = await authApi.toggleMasterPause(paused);
+      setSettings(updated);
+      setSnackbar(
+        paused
+          ? 'MemoSphere paused (observation & live alerts stopped; scheduled alarms intact).'
+          : 'MemoSphere resumed.'
+      );
+    } catch (err) {
+      const apiErr = err as ApiError;
+      setSnackbar(apiErr?.message || 'Could not update Master Pause.');
+    }
+  };
+
   const handleSave = async () => {
     const parsedCap = parseInt(dailyCapInput, 10);
     const safeCap = Number.isNaN(parsedCap)
@@ -201,7 +224,23 @@ export function PrivacyScreen() {
 
   return (
     <ScreenContainer>
-      {/* Sprint 2: Focus & Attention Controls */}
+      {/* Master Pause */}
+      <SurfaceCard style={[styles.card, settings.master_pause_enabled ? styles.pausedCard : undefined]}>
+        <View style={styles.switchRow}>
+          <View style={styles.switchInfo}>
+            <Text style={styles.sectionTitle}>Pause MemoSphere</Text>
+            <Text style={styles.caption}>
+              Stops screen observation & live interruptions together. Scheduled alarms stay active.
+            </Text>
+          </View>
+          <Switch
+            value={Boolean(settings.master_pause_enabled)}
+            onValueChange={handleToggleMasterPause}
+          />
+        </View>
+      </SurfaceCard>
+
+      {/* Focus & Attention Controls */}
       <SurfaceCard style={styles.card}>
         <Text style={styles.sectionTitle}>Focus & Attention Controls</Text>
         <Text style={styles.caption}>
@@ -478,6 +517,9 @@ export function PrivacyScreen() {
 const styles = StyleSheet.create({
   card: {
     gap: theme.spacing.sm,
+  },
+  pausedCard: {
+    backgroundColor: theme.colors.warningSoft,
   },
   sectionTitle: {
     ...theme.typography.titleMedium,

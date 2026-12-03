@@ -4,6 +4,7 @@ import { SettingsStackParamList } from './types';
 import { SettingsHomeScreen } from '../screens/settings/SettingsHomeScreen';
 import { ProfileScreen } from '../screens/settings/ProfileScreen';
 import { PrivacyScreen } from '../screens/settings/PrivacyScreen';
+import { DataControlsScreen } from '../screens/settings/DataControlsScreen';
 import { TimelineScreen } from '../screens/settings/TimelineScreen';
 import { IntelligenceScreen } from '../screens/settings/IntelligenceScreen';
 import { ProjectsScreen } from '../screens/settings/ProjectsScreen';
@@ -34,6 +35,11 @@ export function SettingsNavigator() {
         name="Privacy"
         component={PrivacyScreen}
         options={{ title: 'Focus, Privacy & Alarms' }}
+      />
+      <Stack.Screen
+        name="DataControls"
+        component={DataControlsScreen}
+        options={{ title: 'Privacy & Data Controls' }}
       />
       <Stack.Screen
         name="Timeline"

@@ -18,6 +18,7 @@ export type SettingsStackParamList = {
   SettingsHome: undefined;
   Profile: undefined;
   Privacy: undefined;
+  DataControls: undefined;
   Timeline: undefined;
   Intelligence: undefined;
   Projects: undefined;

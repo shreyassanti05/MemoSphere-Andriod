@@ -9,10 +9,32 @@ import {
 } from '../schemas/auth.schema';
 
 export interface FocusTestResult {
-  decision: 'deliver' | 'hold_for_briefing' | 'suppress';
+  decision: 'deliver' | 'hold_for_briefing' | 'suppress' | 'paused';
   reason: string;
   delivered_today: number;
   max_daily_suggestions: number;
+}
+
+export interface PrivacySummaryResponse {
+  master_pause_enabled: boolean;
+  screen_observation_enabled: boolean;
+  ocr_enabled: boolean;
+  memory_retention_days: number;
+  counts: {
+    memories: number;
+    alarms: number;
+    projects: number;
+    detections: number;
+    timeline_events: number;
+    assistant_messages: number;
+  };
+  disclosures: {
+    screen_observation: string;
+    local_ocr: string;
+    gemini_ai: string;
+    data_storage: string;
+    deletion_policy: string;
+  };
 }
 
 export const authApi = {
@@ -66,10 +88,32 @@ export const authApi = {
     return UserSettingsSchema.parse(data);
   },
 
+  async toggleMasterPause(paused: boolean): Promise<UserSettings> {
+    const { data } = await axiosClient.post('/users/me/settings/pause-all', { paused });
+    return UserSettingsSchema.parse(data);
+  },
+
   async testFocusPolicy(sampleType: 'normal' | 'important'): Promise<FocusTestResult> {
     const { data } = await axiosClient.post('/users/me/settings/test-focus', {
       sample_type: sampleType,
     });
     return data as FocusTestResult;
+  },
+
+  async getPrivacySummary(): Promise<PrivacySummaryResponse> {
+    const { data } = await axiosClient.get('/users/me/privacy');
+    return data as PrivacySummaryResponse;
+  },
+
+  async exportMyData(): Promise<Record<string, unknown>> {
+    const { data } = await axiosClient.get('/users/me/export');
+    return data as Record<string, unknown>;
+  },
+
+  async deleteMyAccount(password: string, confirmation: string): Promise<{ status: string; message: string }> {
+    const { data } = await axiosClient.delete('/users/me', {
+      data: { password, confirmation },
+    });
+    return data;
   },
 };

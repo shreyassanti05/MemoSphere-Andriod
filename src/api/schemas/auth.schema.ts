@@ -31,5 +31,7 @@ export const UserSettingsSchema = z.object({
   ocr_enabled: z.boolean().default(true),
   ocr_max_chars: z.number().int().min(200).max(10000).default(2000),
   priority_mode: z.enum(['rules', 'ml']).default('rules'),
+  master_pause_enabled: z.boolean().default(false),
+  master_pause_updated_at: z.string().nullable().optional(),
 });
 export type UserSettings = z.infer<typeof UserSettingsSchema>;
