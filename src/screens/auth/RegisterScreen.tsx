@@ -7,11 +7,13 @@ import { ScreenContainer } from '../../components/ScreenContainer';
 import { SurfaceCard } from '../../components/SurfaceCard';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import { registerFormSchema } from '../../features/auth/validation';
+import { useAppPalette } from '../../theme/useAppPalette';
 import { theme } from '../../theme';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
 export function RegisterScreen({ navigation }: Props) {
+  const p = useAppPalette();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -40,10 +42,12 @@ export function RegisterScreen({ navigation }: Props) {
   const displayError = fieldError || authError;
 
   return (
-    <ScreenContainer style={styles.container}>
+    <ScreenContainer hasTabBar={false} style={styles.container}>
       <SurfaceCard style={styles.card}>
-        <Text style={styles.title}>Create your MemoSphere account</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, { color: p.textPrimary }]}>
+          Create your MemoSphere account
+        </Text>
+        <Text style={[styles.subtitle, { color: p.textSecondary }]}>
           Connects directly to your shared FastAPI backend.
         </Text>
 
@@ -53,7 +57,10 @@ export function RegisterScreen({ navigation }: Props) {
           onChangeText={setFullName}
           mode="outlined"
           disabled={isSubmitting}
-          style={styles.input}
+          textColor={p.textPrimary}
+          outlineColor={p.glassBorder}
+          activeOutlineColor={p.accent}
+          style={{ backgroundColor: p.inputBg }}
         />
 
         <TextInput
@@ -65,7 +72,10 @@ export function RegisterScreen({ navigation }: Props) {
           autoCapitalize="none"
           autoCorrect={false}
           disabled={isSubmitting}
-          style={styles.input}
+          textColor={p.textPrimary}
+          outlineColor={p.glassBorder}
+          activeOutlineColor={p.accent}
+          style={{ backgroundColor: p.inputBg }}
         />
 
         <TextInput
@@ -75,13 +85,17 @@ export function RegisterScreen({ navigation }: Props) {
           mode="outlined"
           secureTextEntry={!showPassword}
           disabled={isSubmitting}
+          textColor={p.textPrimary}
+          outlineColor={p.glassBorder}
+          activeOutlineColor={p.accent}
+          style={{ backgroundColor: p.inputBg }}
           right={
             <TextInput.Icon
               icon={showPassword ? 'eye-off' : 'eye'}
+              color={p.textSecondary}
               onPress={() => setShowPassword((prev) => !prev)}
             />
           }
-          style={styles.input}
         />
 
         <TextInput
@@ -91,7 +105,10 @@ export function RegisterScreen({ navigation }: Props) {
           mode="outlined"
           secureTextEntry={!showPassword}
           disabled={isSubmitting}
-          style={styles.input}
+          textColor={p.textPrimary}
+          outlineColor={p.glassBorder}
+          activeOutlineColor={p.accent}
+          style={{ backgroundColor: p.inputBg }}
         />
 
         {displayError ? <HelperText type="error">{displayError}</HelperText> : null}
@@ -108,6 +125,7 @@ export function RegisterScreen({ navigation }: Props) {
 
         <Button
           mode="text"
+          textColor={p.accent}
           disabled={isSubmitting}
           onPress={() => navigation.goBack()}
         >
@@ -119,24 +137,9 @@ export function RegisterScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    justifyContent: 'center',
-  },
-  card: {
-    gap: theme.spacing.sm,
-  },
-  title: {
-    ...theme.typography.titleMedium,
-  },
-  subtitle: {
-    ...theme.typography.body,
-    marginBottom: theme.spacing.xs,
-  },
-  input: {
-    backgroundColor: theme.colors.surfaceSolid,
-  },
-  submitBtn: {
-    marginTop: theme.spacing.sm,
-    borderRadius: theme.radius.md,
-  },
+  container: { justifyContent: 'center' },
+  card: { gap: theme.spacing.sm },
+  title: { fontSize: 18, fontWeight: '700' },
+  subtitle: { fontSize: 13, lineHeight: 19, marginBottom: theme.spacing.xs },
+  submitBtn: { marginTop: theme.spacing.sm, borderRadius: theme.radius.md },
 });

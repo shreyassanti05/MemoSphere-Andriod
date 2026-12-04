@@ -14,6 +14,7 @@ import {
 } from '../../api/endpoints/projects.api';
 import { LifeArea } from '../../api/schemas/memory.schema';
 import { ApiError } from '../../types/contracts';
+import { useAppPalette } from '../../theme/useAppPalette';
 import { theme } from '../../theme';
 
 type Props = NativeStackScreenProps<SettingsStackParamList, 'Remember'>;
@@ -28,6 +29,7 @@ const AREA_OPTIONS: Array<{ key: LifeArea; label: string }> = [
 ];
 
 export function RememberScreen({ route }: Props) {
+  const p = useAppPalette();
   const queryClient = useQueryClient();
   const { isPreviewSession } = useAuth();
   const [text, setText] = useState(route.params?.initialText || '');
@@ -106,8 +108,8 @@ export function RememberScreen({ route }: Props) {
   return (
     <ScreenContainer>
       <SurfaceCard style={styles.card}>
-        <Text style={styles.sectionTitle}>Remember This</Text>
-        <Text style={styles.caption}>
+        <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>Remember This</Text>
+        <Text style={[styles.caption, { color: p.textSecondary }]}>
           Shared from another app or typed directly — choose how MemoSphere should store it.
         </Text>
 
@@ -122,6 +124,11 @@ export function RememberScreen({ route }: Props) {
           multiline
           numberOfLines={4}
           placeholder='e.g., "Call the electrician tomorrow after 5" or a shared message/link'
+          textColor={p.textPrimary}
+          placeholderTextColor={p.textMuted}
+          outlineColor={p.glassBorder}
+          activeOutlineColor={p.accent}
+          style={{ backgroundColor: p.inputBg }}
         />
 
         <TextInput
@@ -129,9 +136,15 @@ export function RememberScreen({ route }: Props) {
           value={title}
           onChangeText={setTitle}
           mode="outlined"
+          textColor={p.textPrimary}
+          outlineColor={p.glassBorder}
+          activeOutlineColor={p.accent}
+          style={{ backgroundColor: p.inputBg }}
         />
 
-        <Text style={styles.fieldLabel}>What should MemoSphere do?</Text>
+        <Text style={[styles.fieldLabel, { color: p.textPrimary }]}>
+          What should MemoSphere do?
+        </Text>
         <View style={styles.chipWrap}>
           <Chip compact selected={action === 'save_memory'} onPress={() => setAction('save_memory')}>
             Save as Memory
@@ -144,9 +157,9 @@ export function RememberScreen({ route }: Props) {
           </Chip>
         </View>
 
-        <Divider />
+        <Divider style={{ backgroundColor: p.divider }} />
 
-        <Text style={styles.fieldLabel}>Life Area</Text>
+        <Text style={[styles.fieldLabel, { color: p.textPrimary }]}>Life Area</Text>
         <View style={styles.chipWrap}>
           {AREA_OPTIONS.map((opt) => (
             <Chip
@@ -162,16 +175,18 @@ export function RememberScreen({ route }: Props) {
 
         {projects.length > 0 ? (
           <>
-            <Text style={styles.fieldLabel}>Link to Project (optional)</Text>
+            <Text style={[styles.fieldLabel, { color: p.textPrimary }]}>
+              Link to Project (optional)
+            </Text>
             <View style={styles.chipWrap}>
-              {projects.map((p) => (
+              {projects.map((proj) => (
                 <Chip
-                  key={p.id}
+                  key={proj.id}
                   compact
-                  selected={selectedProjectId === p.id}
-                  onPress={() => setSelectedProjectId(selectedProjectId === p.id ? null : p.id)}
+                  selected={selectedProjectId === proj.id}
+                  onPress={() => setSelectedProjectId(selectedProjectId === proj.id ? null : proj.id)}
                 >
-                  {p.name}
+                  {proj.name}
                 </Chip>
               ))}
             </View>
@@ -184,15 +199,24 @@ export function RememberScreen({ route }: Props) {
           onChangeText={setContact}
           mode="outlined"
           placeholder="e.g., Rahul"
+          textColor={p.textPrimary}
+          placeholderTextColor={p.textMuted}
+          outlineColor={p.glassBorder}
+          activeOutlineColor={p.accent}
+          style={{ backgroundColor: p.inputBg }}
         />
 
         {parsedConfirm && parsedConfirm.ok && parsedConfirm.trigger_at_utc ? (
-          <View style={styles.confirmBox}>
-            <Text style={styles.confirmTitle}>Confirm Reminder Time</Text>
-            <Text style={styles.caption}>When: {parsedConfirm.local_display}</Text>
-            {parsedConfirm.note ? <Text style={styles.caption}>{parsedConfirm.note}</Text> : null}
+          <View style={[styles.confirmBox, { backgroundColor: p.accentSoft }]}>
+            <Text style={[styles.confirmTitle, { color: p.accent }]}>Confirm Reminder Time</Text>
+            <Text style={[styles.caption, { color: p.textPrimary }]}>
+              When: {parsedConfirm.local_display}
+            </Text>
+            {parsedConfirm.note ? (
+              <Text style={[styles.caption, { color: p.textSecondary }]}>{parsedConfirm.note}</Text>
+            ) : null}
             {parsedConfirm.conflicts && parsedConfirm.conflicts.length > 0 ? (
-              <Text style={styles.warnText}>
+              <Text style={[styles.warnText, { color: p.warning }]}>
                 Heads up: {parsedConfirm.conflicts.length} nearby alarm(s) within 45 min.
               </Text>
             ) : null}
@@ -227,17 +251,12 @@ export function RememberScreen({ route }: Props) {
 
 const styles = StyleSheet.create({
   card: { gap: theme.spacing.sm },
-  sectionTitle: { ...theme.typography.titleMedium },
-  fieldLabel: { ...theme.typography.titleSmall },
-  caption: { ...theme.typography.caption },
+  sectionTitle: { fontSize: 17, fontWeight: '700', lineHeight: 22 },
+  fieldLabel: { fontSize: 15, fontWeight: '600', lineHeight: 20 },
+  caption: { fontSize: 12, lineHeight: 17 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   submitBtn: { borderRadius: theme.radius.md, marginTop: 4 },
-  confirmBox: {
-    backgroundColor: theme.colors.primarySoft,
-    padding: theme.spacing.sm,
-    borderRadius: theme.radius.md,
-    gap: 6,
-  },
-  confirmTitle: { fontSize: 13, fontWeight: '700', color: theme.colors.primary },
-  warnText: { fontSize: 12, fontWeight: '600', color: theme.colors.warning },
+  confirmBox: { padding: theme.spacing.sm, borderRadius: theme.radius.md, gap: 6 },
+  confirmTitle: { fontSize: 13, fontWeight: '700' },
+  warnText: { fontSize: 12, fontWeight: '600' },
 });

@@ -1,18 +1,21 @@
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { Button, Divider, HelperText, Text, TextInput } from 'react-native-paper';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { AuthStackParamList } from '../../navigation/types';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { SurfaceCard } from '../../components/SurfaceCard';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import { loginFormSchema } from '../../features/auth/validation';
+import { useAppPalette } from '../../theme/useAppPalette';
 import { theme } from '../../theme';
+
+const MEMOSPHERE_LOGO = require('../../../assets/memosphere-logo.png');
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 export function LoginScreen({ navigation }: Props) {
+  const p = useAppPalette();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -34,19 +37,17 @@ export function LoginScreen({ navigation }: Props) {
   const displayError = fieldError || authError;
 
   return (
-    <ScreenContainer style={styles.container}>
+    <ScreenContainer hasTabBar={false} style={styles.container}>
       <View style={styles.brandHeader}>
-        <View style={styles.logoBadge}>
-          <MaterialCommunityIcons name="sphere" size={32} color="#FFFFFF" />
-        </View>
-        <Text style={styles.brandTitle}>MemoSphere</Text>
-        <Text style={styles.brandSubtitle}>
+        <Image source={MEMOSPHERE_LOGO} style={styles.logoImage} />
+        <Text style={[styles.brandTitle, { color: p.textPrimary }]}>MemoSphere</Text>
+        <Text style={[styles.brandSubtitle, { color: p.textSecondary }]}>
           Your unified AI personal assistant
         </Text>
       </View>
 
       <SurfaceCard style={styles.card}>
-        <Text style={styles.cardTitle}>Sign In</Text>
+        <Text style={[styles.cardTitle, { color: p.textPrimary }]}>Sign In</Text>
 
         <TextInput
           label="Email"
@@ -60,7 +61,10 @@ export function LoginScreen({ navigation }: Props) {
           autoCapitalize="none"
           autoCorrect={false}
           disabled={isSubmitting}
-          style={styles.input}
+          textColor={p.textPrimary}
+          outlineColor={p.glassBorder}
+          activeOutlineColor={p.accent}
+          style={{ backgroundColor: p.inputBg }}
         />
 
         <TextInput
@@ -73,13 +77,17 @@ export function LoginScreen({ navigation }: Props) {
           mode="outlined"
           secureTextEntry={!showPassword}
           disabled={isSubmitting}
+          textColor={p.textPrimary}
+          outlineColor={p.glassBorder}
+          activeOutlineColor={p.accent}
+          style={{ backgroundColor: p.inputBg }}
           right={
             <TextInput.Icon
               icon={showPassword ? 'eye-off' : 'eye'}
+              color={p.textSecondary}
               onPress={() => setShowPassword((prev) => !prev)}
             />
           }
-          style={styles.input}
         />
 
         {displayError ? <HelperText type="error">{displayError}</HelperText> : null}
@@ -99,6 +107,7 @@ export function LoginScreen({ navigation }: Props) {
           <Button
             mode="text"
             compact
+            textColor={p.accent}
             disabled={isSubmitting}
             onPress={() => navigation.navigate('Register')}
           >
@@ -107,6 +116,7 @@ export function LoginScreen({ navigation }: Props) {
           <Button
             mode="text"
             compact
+            textColor={p.accent}
             disabled={isSubmitting}
             onPress={() => navigation.navigate('ForgotPassword')}
           >
@@ -114,15 +124,17 @@ export function LoginScreen({ navigation }: Props) {
           </Button>
         </View>
 
-        <Divider style={styles.divider} />
+        <Divider style={[styles.divider, { backgroundColor: p.divider }]} />
 
         <Button
           mode="outlined"
           compact
+          textColor={p.accent}
+          style={{ borderColor: p.glassBorder }}
           disabled={isSubmitting}
           onPress={() => enterPreviewSession(email)}
         >
-          Continue in Preview Mode (Backend Offline)
+          Continue in Preview Mode
         </Button>
       </SurfaceCard>
     </ScreenContainer>
@@ -130,52 +142,15 @@ export function LoginScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    justifyContent: 'center',
-  },
-  brandHeader: {
-    alignItems: 'center',
-    marginBottom: theme.spacing.xl,
-  },
-  logoBadge: {
-    width: 64,
-    height: 64,
-    borderRadius: theme.radius.xl,
-    backgroundColor: theme.colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: theme.spacing.md,
-  },
-  brandTitle: {
-    ...theme.typography.titleLarge,
-    fontSize: 28,
-  },
-  brandSubtitle: {
-    ...theme.typography.body,
-    marginTop: theme.spacing.xs,
-  },
-  card: {
-    gap: theme.spacing.sm,
-  },
-  cardTitle: {
-    ...theme.typography.titleMedium,
-  },
-  input: {
-    backgroundColor: theme.colors.surfaceSolid,
-  },
-  loginButton: {
-    marginTop: theme.spacing.sm,
-    borderRadius: theme.radius.md,
-  },
-  loginButtonContent: {
-    paddingVertical: 6,
-  },
-  linksRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: theme.spacing.xs,
-  },
-  divider: {
-    marginVertical: theme.spacing.xs,
-  },
+  container: { justifyContent: 'center' },
+  brandHeader: { alignItems: 'center', marginBottom: theme.spacing.xl },
+  logoImage: { width: 72, height: 72, borderRadius: 20, marginBottom: theme.spacing.md },
+  brandTitle: { fontSize: 28, fontWeight: '700', letterSpacing: -0.4 },
+  brandSubtitle: { fontSize: 14, marginTop: theme.spacing.xs },
+  card: { gap: theme.spacing.sm },
+  cardTitle: { fontSize: 18, fontWeight: '700' },
+  loginButton: { marginTop: theme.spacing.sm, borderRadius: theme.radius.md },
+  loginButtonContent: { paddingVertical: 6 },
+  linksRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: theme.spacing.xs },
+  divider: { marginVertical: theme.spacing.xs },
 });

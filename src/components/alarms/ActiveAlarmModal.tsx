@@ -6,12 +6,13 @@ import * as Notifications from 'expo-notifications';
 import { useAlarmModalStore } from '../../store/useAlarmModalStore';
 import { alarmsApi } from '../../api/endpoints/alarms.api';
 import { queryClient } from '../../api/queryClient';
+import { useAppPalette } from '../../theme/useAppPalette';
 import { theme } from '../../theme';
 
 export function ActiveAlarmModal() {
+  const p = useAppPalette();
   const { activeAlarm, closeAlarmModal } = useAlarmModalStore();
 
-  // Continuous alarm vibration pattern (stops automatically after 8s or immediately on Dismiss/Snooze)
   useEffect(() => {
     if (!activeAlarm) {
       Vibration.cancel();
@@ -56,17 +57,28 @@ export function ActiveAlarmModal() {
 
   return (
     <Portal>
-      <Dialog visible={Boolean(activeAlarm)} onDismiss={handleDismiss}>
+      <Dialog
+        visible={Boolean(activeAlarm)}
+        onDismiss={handleDismiss}
+        style={{
+          backgroundColor: p.dialogBg,
+          borderRadius: 20,
+          borderWidth: 1,
+          borderColor: p.dialogBorder,
+        }}
+      >
         <Dialog.Content style={styles.content}>
-          <View style={styles.iconCircle}>
-            <MaterialCommunityIcons name="alarm-light" size={34} color={theme.colors.danger} />
+          <View style={[styles.iconCircle, { backgroundColor: p.dangerSoft }]}>
+            <MaterialCommunityIcons name="alarm-light" size={34} color={p.danger} />
           </View>
-          <Text style={styles.title}>MemoSphere Alarm</Text>
-          <Text style={styles.label}>{activeAlarm?.label}</Text>
+          <Text style={[styles.title, { color: p.textPrimary }]}>MemoSphere Alarm</Text>
+          <Text style={[styles.label, { color: p.textSecondary }]}>{activeAlarm?.label}</Text>
         </Dialog.Content>
         <Dialog.Actions>
-          <Button onPress={handleSnooze}>Snooze 10m</Button>
-          <Button mode="contained" buttonColor={theme.colors.danger} onPress={handleDismiss}>
+          <Button textColor={p.accent} onPress={handleSnooze}>
+            Snooze 10m
+          </Button>
+          <Button mode="contained" buttonColor={p.danger} textColor="#FFFFFF" onPress={handleDismiss}>
             Dismiss
           </Button>
         </Dialog.Actions>
@@ -76,24 +88,8 @@ export function ActiveAlarmModal() {
 }
 
 const styles = StyleSheet.create({
-  content: {
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-  },
-  iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.dangerSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    ...theme.typography.titleMedium,
-  },
-  label: {
-    ...theme.typography.body,
-    color: theme.colors.textPrimary,
-    textAlign: 'center',
-  },
+  content: { alignItems: 'center', gap: theme.spacing.sm },
+  iconCircle: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 18, fontWeight: '700' },
+  label: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
 });

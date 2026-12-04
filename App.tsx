@@ -5,10 +5,17 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PaperProvider, Text } from 'react-native-paper';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { NavigationContainer } from '@react-navigation/native';
-import { memoSpherePaperTheme, navigationTheme, theme } from './src/theme';
+import {
+  lightNavigationTheme,
+  memoSphereLightPaperTheme,
+  memoSpherePaperTheme,
+  navigationTheme,
+  theme,
+} from './src/theme';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { queryClient } from './src/api/queryClient';
 import { ENV } from './src/config/env';
+import { useThemeStore } from './src/store/useThemeStore';
 
 function ConfigErrorScreen({ message }: { message: string }) {
   return (
@@ -17,22 +24,26 @@ function ConfigErrorScreen({ message }: { message: string }) {
       <Text style={styles.errorBody}>{message}</Text>
       <Text style={styles.errorHint}>
         Update your local .env file with a valid EXPO_PUBLIC_API_URL (e.g.
-        http://192.168.1.100:8000) and restart Expo with npx expo start -c.
+        http://10.243.18.120:8000) and restart Expo with npx expo start -c.
       </Text>
     </View>
   );
 }
 
 export default function App() {
+  const mode = useThemeStore((s) => s.mode);
+  const paperTheme = mode === 'dark' ? memoSpherePaperTheme : memoSphereLightPaperTheme;
+  const navTheme = mode === 'dark' ? navigationTheme : lightNavigationTheme;
+
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <PaperProvider theme={memoSpherePaperTheme}>
+        <PaperProvider theme={paperTheme}>
           {ENV.configError ? (
             <ConfigErrorScreen message={ENV.configError} />
           ) : (
-            <NavigationContainer theme={navigationTheme}>
-              <StatusBar style="dark" />
+            <NavigationContainer theme={navTheme}>
+              <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
               <RootNavigator />
             </NavigationContainer>
           )}

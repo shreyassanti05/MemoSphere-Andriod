@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, View, StyleProp, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { useAppPalette } from '../theme/useAppPalette';
 import { theme } from '../theme';
 
 interface SurfaceCardProps {
@@ -8,20 +9,48 @@ interface SurfaceCardProps {
 }
 
 export function SurfaceCard({ children, style }: SurfaceCardProps) {
-  return <View style={[styles.card, style]}>{children}</View>;
+  const p = useAppPalette();
+  return (
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: p.isDark ? 'rgba(18, 27, 45, 0.90)' : 'rgba(255, 255, 255, 0.95)',
+          borderColor: p.isDark ? '#2B3957' : p.glassBorder,
+          shadowColor: p.isDark ? '#000000' : '#0F172A',
+          shadowOpacity: p.isDark ? 0.26 : 0.06,
+        },
+        style,
+      ]}
+    >
+      {/* Subtle top glass edge highlight */}
+      <View
+        pointerEvents="none"
+        style={[
+          styles.topRim,
+          { backgroundColor: p.isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.9)' },
+        ]}
+      />
+      {children}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: theme.colors.border,
     padding: theme.spacing.lg,
-    shadowColor: '#0F172A',
+    overflow: 'hidden',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
+    shadowRadius: 10,
     elevation: 2,
+  },
+  topRim: {
+    position: 'absolute',
+    top: 0,
+    left: 16,
+    right: 16,
+    height: 1,
   },
 });

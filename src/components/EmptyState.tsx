@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useAppPalette } from '../theme/useAppPalette';
 import { theme } from '../theme';
 
 interface EmptyStateProps {
@@ -11,13 +12,15 @@ interface EmptyStateProps {
 }
 
 export function EmptyState({ icon, title, subtitle }: EmptyStateProps) {
+  const p = useAppPalette();
+
   return (
     <View style={styles.container}>
-      <View style={styles.iconCircle}>
-        <MaterialCommunityIcons name={icon} size={28} color={theme.colors.primary} />
+      <View style={[styles.iconCircle, { backgroundColor: p.accentSoft }]}>
+        <MaterialCommunityIcons name={icon} size={28} color={p.accent} />
       </View>
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.subtitle}>{subtitle}</Text>
+      <Text style={[styles.title, { color: p.textPrimary }]}>{title}</Text>
+      <Text style={[styles.subtitle, { color: p.textSecondary }]}>{subtitle}</Text>
     </View>
   );
 }
@@ -33,18 +36,19 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: theme.spacing.md,
   },
   title: {
-    ...theme.typography.titleSmall,
+    fontSize: 16,
+    fontWeight: '700',
     textAlign: 'center',
     marginBottom: theme.spacing.xs,
   },
   subtitle: {
-    ...theme.typography.body,
+    fontSize: 13,
+    lineHeight: 19,
     textAlign: 'center',
     maxWidth: 280,
   },

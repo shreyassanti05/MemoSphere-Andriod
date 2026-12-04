@@ -1,42 +1,49 @@
-import React, { useEffect, useState } from 'react';
-import { ScrollView, Share, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import {
   ActivityIndicator,
   Button,
   Chip,
   Dialog,
-  Divider,
   Portal,
   Searchbar,
   Snackbar,
   Text,
   TextInput,
 } from 'react-native-paper';
+import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import { CompositeScreenProps, useFocusEffect } from '@react-navigation/native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useQueryClient } from '@tanstack/react-query';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { AppStackParamList, MainTabParamList } from '../../navigation/types';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { SurfaceCard } from '../../components/SurfaceCard';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
 import { MemoryCard } from '../../components/memory/MemoryCard';
+import { ScheduleAlarmDialog } from '../../components/alarms/ScheduleAlarmDialog';
 import { useMemories } from '../../features/memory/hooks/useMemories';
 import { FollowUpStatus, MemoryItem } from '../../api/schemas/memory.schema';
-import {
-  ContactSummary,
-  ContactTimelineResponse,
-  memoryApi,
-} from '../../api/endpoints/memory.api';
+import { ContactSummary, memoryApi } from '../../api/endpoints/memory.api';
 import { alarmsApi } from '../../api/endpoints/alarms.api';
 import { assistantApi, SuggestedReply } from '../../api/endpoints/assistant.api';
 import { ApiError } from '../../types/contracts';
+import { useAppPalette } from '../../theme/useAppPalette';
 import { theme } from '../../theme';
+
+type Props = CompositeScreenProps<
+  BottomTabScreenProps<MainTabParamList, 'Memory'>,
+  NativeStackScreenProps<AppStackParamList>
+>;
 
 const SOURCE_FILTERS = ['all', 'email', 'whatsapp', 'call', 'calendar', 'screen'] as const;
 const FOLLOWUP_FILTERS = [
   { key: 'all', label: 'All' },
-  { key: 'pending', label: 'Pending Follow-Ups' },
+  { key: 'pending', label: 'Pending' },
   { key: 'postponed', label: 'Postponed' },
-  { key: 'completed', label: 'Done' },
+  { key: 'completed', label: 'Confirmed' },
 ] as const;
 
 const ALARM_PRESETS = [
@@ -46,7 +53,22 @@ const ALARM_PRESETS = [
   { label: '+24 hours', minutes: 1440 },
 ];
 
-export function MemoryScreen() {
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function MemoryScreen({ navigation }: Props) {
+  const p = useAppPalette();
+  const dialogStyle = {
+    backgroundColor: p.dialogBg,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: p.dialogBorder,
+  };
+
   const queryClient = useQueryClient();
   const [searchDraft, setSearchDraft] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
@@ -55,9 +77,6 @@ export function MemoryScreen() {
 
   const [contacts, setContacts] = useState<ContactSummary[]>([]);
   const [searchModeLabel, setSearchModeLabel] = useState<string | null>(null);
-  const [timelineTarget, setTimelineTarget] = useState<string | null>(null);
-  const [timelineData, setTimelineData] = useState<ContactTimelineResponse | null>(null);
-  const [timelineLoading, setTimelineLoading] = useState(false);
 
   const [contactEditTarget, setContactEditTarget] = useState<MemoryItem | null>(null);
   const [contactEditValue, setContactEditValue] = useState('');
@@ -78,7 +97,6 @@ export function MemoryScreen() {
   const [replyLoading, setReplyLoading] = useState(false);
   const [replyOptions, setReplyOptions] = useState<SuggestedReply[]>([]);
   const [replyError, setReplyError] = useState<string | null>(null);
-
   const [snackbar, setSnackbar] = useState('');
 
   const {
@@ -93,43 +111,36 @@ export function MemoryScreen() {
     forgetMemory,
     isForgetting,
     forgettingId,
-  } = useMemories({
-    query: submittedQuery,
-    source: sourceFilter,
-    followUpFilter,
-  });
+  } = useMemories({ query: submittedQuery, source: sourceFilter, followUpFilter });
 
-  const loadContacts = async () => {
+  const loadContacts = useCallback(async () => {
     if (isPreviewMode) return;
     try {
       const res = await memoryApi.getContacts();
       setContacts(res.contacts || []);
       setSearchModeLabel(res.search_mode?.label || null);
     } catch {}
-  };
+  }, [isPreviewMode]);
 
   useEffect(() => {
     loadContacts();
-  }, [isPreviewMode, memories.length]);
+  }, [loadContacts, memories.length]);
 
-  const handleOpenContactTimeline = async (contactName: string) => {
+  useFocusEffect(
+    useCallback(() => {
+      if (!isPreviewMode) {
+        refetch();
+        loadContacts();
+      }
+    }, [isPreviewMode, refetch, loadContacts])
+  );
+
+  const handleOpenContactTimeline = (contactName: string, linkedBy?: string) => {
     if (isPreviewMode) {
-      setSnackbar('Exit Preview Mode to view Contact Timelines.');
+      setSnackbar('Exit Preview Mode to view Contact Details.');
       return;
     }
-    setTimelineTarget(contactName);
-    setTimelineData(null);
-    setTimelineLoading(true);
-    try {
-      const res = await memoryApi.getContactTimeline(contactName);
-      setTimelineData(res);
-    } catch (err) {
-      const apiErr = err as ApiError;
-      setSnackbar(apiErr?.message || 'Could not load contact timeline.');
-      setTimelineTarget(null);
-    } finally {
-      setTimelineLoading(false);
-    }
+    navigation.navigate('ContactDetails', { contactName, linkedBy });
   };
 
   const handleOpenEditContact = (mem: MemoryItem) => {
@@ -173,11 +184,8 @@ export function MemoryScreen() {
     }
     try {
       await updateMemory({ id: mem.id, follow_up_status: nextStatus });
-      setSnackbar(
-        nextStatus === 'completed'
-          ? `Marked "${mem.title}" as done.`
-          : `Postponed "${mem.title}".`
-      );
+      await loadContacts();
+      setSnackbar(`Updated "${mem.title}" to ${nextStatus}.`);
     } catch (err) {
       const apiErr = err as ApiError;
       setSnackbar(apiErr?.message || 'Could not update follow-up status.');
@@ -186,10 +194,7 @@ export function MemoryScreen() {
 
   const handleOpenSetAlarm = (mem: MemoryItem) => {
     setAlarmTarget(mem);
-    const defaultLabel = mem.contact
-      ? `Reminder: ${mem.title} (${mem.contact})`
-      : `Reminder: ${mem.title}`;
-    setAlarmLabel(defaultLabel);
+    setAlarmLabel(mem.contact ? `Reminder: ${mem.title} (${mem.contact})` : `Reminder: ${mem.title}`);
     setAlarmMinutes('30');
   };
 
@@ -220,22 +225,22 @@ export function MemoryScreen() {
     } catch {}
   };
 
-  const handleConfirmSetAlarm = async () => {
+  const handleConfirmSetAlarm = async (payload: {
+    label: string;
+    triggerIso: string;
+    summaryText: string;
+  }) => {
     if (!alarmTarget) return;
     if (isPreviewMode) {
       setAlarmTarget(null);
       setSnackbar('Exit Preview Mode to create real alarms.');
       return;
     }
-    const mins = Math.max(1, parseInt(alarmMinutes, 10) || 30);
-    const cleanLabel = alarmLabel.trim() || `Reminder: ${alarmTarget.title}`;
-    const triggerIso = new Date(Date.now() + mins * 60_000).toISOString();
-
     setSavingAlarm(true);
     try {
       await alarmsApi.createAlarm({
-        label: cleanLabel,
-        trigger_at: triggerIso,
+        label: payload.label,
+        trigger_at: payload.triggerIso,
         repeat_rule: 'none',
         enabled: true,
         channel: alarmTarget.source,
@@ -243,8 +248,9 @@ export function MemoryScreen() {
       queryClient.invalidateQueries({ queryKey: ['alarms'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
       queryClient.invalidateQueries({ queryKey: ['daily-briefing'] });
+      await loadContacts();
       setAlarmTarget(null);
-      setSnackbar(`Alarm set for "${cleanLabel}" in ${mins} min.`);
+      setSnackbar(`Alarm set for ${payload.summaryText}.`);
     } catch (err) {
       const apiErr = err as ApiError;
       setSnackbar(apiErr?.message || 'Could not schedule alarm.');
@@ -257,7 +263,7 @@ export function MemoryScreen() {
     if (!editTarget) return;
     if (isPreviewMode) {
       setEditTarget(null);
-      setSnackbar('Exit Preview Mode to save edits to the real backend.');
+      setSnackbar('Exit Preview Mode to save edits.');
       return;
     }
     if (editTitle.trim().length < 2 || editSummary.trim().length < 2) {
@@ -265,11 +271,7 @@ export function MemoryScreen() {
       return;
     }
     try {
-      await updateMemory({
-        id: editTarget.id,
-        title: editTitle.trim(),
-        summary: editSummary.trim(),
-      });
+      await updateMemory({ id: editTarget.id, title: editTitle.trim(), summary: editSummary.trim() });
       setEditTarget(null);
       setSnackbar('Memory updated.');
     } catch (err) {
@@ -282,27 +284,40 @@ export function MemoryScreen() {
     if (!forgetTarget) return;
     if (isPreviewMode) {
       setForgetTarget(null);
-      setSnackbar('Exit Preview Mode to permanently delete memories on the backend.');
+      setSnackbar('Exit Preview Mode to permanently delete memories.');
       return;
     }
     try {
       await forgetMemory(forgetTarget.id);
+      await loadContacts();
       setForgetTarget(null);
-      setSnackbar('Memory permanently forgotten (deleted with redacted audit log).');
+      setSnackbar('Memory permanently forgotten (content redacted in audit log).');
     } catch (err) {
       const apiErr = err as ApiError;
       setForgetTarget(null);
-      setSnackbar(apiErr?.message || 'Failed to forget memory. Item kept.');
+      setSnackbar(apiErr?.message || 'Failed to forget memory.');
     }
   };
+
+  const chipStyle = (active: boolean) => ({
+    backgroundColor: active ? p.accent : p.surfaceSolid,
+    borderColor: active ? p.accent : p.glassBorder,
+    borderWidth: 1,
+  });
+  const chipTextStyle = (active: boolean) => ({
+    color: active ? '#FFFFFF' : p.textPrimary,
+    fontWeight: '600' as const,
+    fontSize: 12,
+  });
 
   return (
     <ScreenContainer>
       <View style={styles.headerRow}>
-        <Text style={styles.screenTitle}>Memory</Text>
+        <Text style={[styles.screenTitle, { color: p.textPrimary }]}>Memory</Text>
         <Button
           mode="text"
           compact
+          textColor={p.accent}
           icon="refresh"
           onPress={() => {
             refetch();
@@ -312,23 +327,28 @@ export function MemoryScreen() {
           Refresh
         </Button>
       </View>
-      <Text style={styles.screenSubtitle}>
-        Smart follow-ups, contacts, and saved commitments.
+      <Text style={[styles.screenSubtitle, { color: p.textSecondary }]}>
+        Search saved commitments, filter by follow-up status, or inspect any contact timeline.
       </Text>
 
       <View style={styles.searchRow}>
         <Searchbar
-          placeholder="Search memories..."
+          placeholder="Search memories, people, or topics..."
+          placeholderTextColor={p.textMuted}
+          inputStyle={{ color: p.textPrimary }}
+          iconColor={p.textSecondary}
           value={searchDraft}
           onChangeText={(val) => {
             setSearchDraft(val);
             if (!val.trim()) setSubmittedQuery('');
           }}
           onSubmitEditing={() => setSubmittedQuery(searchDraft)}
-          style={styles.searchBar}
+          style={[styles.searchBar, { backgroundColor: p.inputBg, borderColor: p.glassBorder }]}
         />
         <Button
-          mode="contained-tonal"
+          mode="contained"
+          buttonColor={p.accent}
+          textColor="#FFFFFF"
           compact
           onPress={() => setSubmittedQuery(searchDraft)}
           style={styles.searchBtn}
@@ -336,71 +356,116 @@ export function MemoryScreen() {
           Search
         </Button>
       </View>
+
       {searchModeLabel ? (
-        <Text style={styles.searchModeCaption}>Search engine: {searchModeLabel}</Text>
-      ) : null}
-
-      {/* Follow-Up Status Filter */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.filterScroll}
-        contentContainerStyle={styles.filterRow}
-      >
-        {FOLLOWUP_FILTERS.map((f) => (
-          <Chip
-            key={f.key}
-            compact
-            selected={followUpFilter === f.key}
-            onPress={() => setFollowUpFilter(f.key)}
-          >
-            {f.label}
-          </Chip>
-        ))}
-      </ScrollView>
-
-      {/* Source Channel Filter */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.filterScroll}
-        contentContainerStyle={styles.filterRow}
-      >
-        {SOURCE_FILTERS.map((src) => (
-          <Chip
-            key={src}
-            compact
-            selected={sourceFilter === src}
-            onPress={() => setSourceFilter(src)}
-          >
-            {src === 'all' ? 'All Sources' : src.charAt(0).toUpperCase() + src.slice(1)}
-          </Chip>
-        ))}
-      </ScrollView>
-
-      {/* Contact Timelines Strip */}
-      {contacts.length > 0 ? (
-        <View style={styles.contactStripWrap}>
-          <Text style={styles.contactStripLabel}>Contact Timelines</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.filterScroll}
-            contentContainerStyle={styles.filterRow}
-          >
-            {contacts.map((c) => (
-              <Chip
-                key={c.contact}
-                compact
-                icon="account-outline"
-                onPress={() => handleOpenContactTimeline(c.contact)}
-              >
-                {c.contact} ({c.pending_follow_ups + c.confirmed_memories})
-              </Chip>
-            ))}
-          </ScrollView>
+        <View style={styles.searchModeRow}>
+          <MaterialCommunityIcons name="magnify-scan" size={14} color={p.accentSecondary} />
+          <Text style={[styles.searchModeCaption, { color: p.textMuted }]}>
+            {searchModeLabel}
+          </Text>
         </View>
       ) : null}
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.filterScroll}
+        contentContainerStyle={styles.filterRow}
+      >
+        {FOLLOWUP_FILTERS.map((f) => {
+          const active = followUpFilter === f.key;
+          return (
+            <Chip
+              key={f.key}
+              compact
+              selected={active}
+              style={chipStyle(active)}
+              textStyle={chipTextStyle(active)}
+              onPress={() => setFollowUpFilter(f.key)}
+            >
+              {f.label}
+            </Chip>
+          );
+        })}
+      </ScrollView>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.filterScroll}
+        contentContainerStyle={styles.filterRow}
+      >
+        {SOURCE_FILTERS.map((src) => {
+          const active = sourceFilter === src;
+          return (
+            <Chip
+              key={src}
+              compact
+              selected={active}
+              style={chipStyle(active)}
+              textStyle={chipTextStyle(active)}
+              onPress={() => setSourceFilter(src)}
+            >
+              {src === 'all' ? 'All Sources' : src.charAt(0).toUpperCase() + src.slice(1)}
+            </Chip>
+          );
+        })}
+      </ScrollView>
+
+      {/* Contact Timelines — Interactive Navigation Cards */}
+      {contacts.length > 0 ? (
+        <SurfaceCard style={styles.contactsSection}>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>Contact Timelines</Text>
+            <Text style={[styles.sectionCount, { color: p.textMuted }]}>{contacts.length}</Text>
+          </View>
+          <Text style={[styles.contactDesc, { color: p.textSecondary }]}>
+            View important conversations, pending follow-ups and saved information associated with each contact.
+          </Text>
+
+          <View style={styles.contactList}>
+            {contacts.map((c, idx) => {
+              const totalRecords = c.pending_follow_ups + c.confirmed_memories + c.scheduled_alarms;
+              return (
+                <Pressable
+                  key={c.contact}
+                  onPress={() => handleOpenContactTimeline(c.contact, c.linked_by)}
+                  style={({ pressed }) => [
+                    styles.contactRow,
+                    {
+                      backgroundColor: pressed ? p.accentSoft : p.surfaceElevated,
+                      borderColor: p.glassBorder,
+                    },
+                    idx === contacts.length - 1 ? undefined : { marginBottom: 8 },
+                  ]}
+                >
+                  <View style={[styles.contactAvatar, { backgroundColor: p.accentSoft }]}>
+                    <Text style={[styles.contactAvatarText, { color: p.accent }]}>
+                      {getInitials(c.contact)}
+                    </Text>
+                  </View>
+                  <View style={styles.contactInfo}>
+                    <Text style={[styles.contactName, { color: p.textPrimary }]} numberOfLines={1}>
+                      {c.contact}
+                    </Text>
+                    <Text style={[styles.contactMeta, { color: p.textSecondary }]} numberOfLines={1}>
+                      {totalRecords} {totalRecords === 1 ? 'record' : 'records'}
+                      {c.pending_follow_ups > 0 ? ` · ${c.pending_follow_ups} pending` : ''}
+                      {c.scheduled_alarms > 0 ? ` · ${c.scheduled_alarms} alarm${c.scheduled_alarms > 1 ? 's' : ''}` : ''}
+                    </Text>
+                  </View>
+                  <MaterialCommunityIcons name="chevron-right" size={20} color={p.textMuted} />
+                </Pressable>
+              );
+            })}
+          </View>
+        </SurfaceCard>
+      ) : null}
+
+      <View style={styles.sectionHeaderRow}>
+        <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>Saved Memories</Text>
+        <Text style={[styles.sectionCount, { color: p.textMuted }]}>{memories.length}</Text>
+      </View>
 
       {isLoading ? (
         <SurfaceCard>
@@ -435,7 +500,9 @@ export function MemoryScreen() {
               onUpdateFollowUp={handleUpdateFollowUp}
               onEdit={handleOpenEdit}
               onEditContact={handleOpenEditContact}
-              onOpenContactTimeline={handleOpenContactTimeline}
+              onOpenContactTimeline={(name) =>
+                handleOpenContactTimeline(name, mem.contact_linked_by || undefined)
+              }
               onForget={setForgetTarget}
             />
           ))}
@@ -443,143 +510,54 @@ export function MemoryScreen() {
       )}
 
       <Portal>
-        {/* Contact Timeline Dialog */}
-        <Dialog visible={Boolean(timelineTarget)} onDismiss={() => setTimelineTarget(null)}>
-          <Dialog.Title>{timelineTarget}</Dialog.Title>
-          <Dialog.ScrollArea style={styles.timelineScroll}>
-            <ScrollView contentContainerStyle={styles.dialogContent}>
-              {timelineLoading ? (
-                <View style={styles.busyRow}>
-                  <ActivityIndicator size="small" color={theme.colors.primary} />
-                  <Text style={styles.detailMeta}>Loading contact timeline...</Text>
-                </View>
-              ) : timelineData ? (
-                <>
-                  <Text style={styles.timelineSection}>
-                    Pending Follow-Ups ({timelineData.pending_follow_ups.length})
-                  </Text>
-                  {timelineData.pending_follow_ups.length === 0 ? (
-                    <Text style={styles.detailMeta}>No pending follow-ups.</Text>
-                  ) : (
-                    timelineData.pending_follow_ups.map((m) => (
-                      <View key={m.id} style={styles.replyCard}>
-                        <Text style={styles.replyTone}>{m.follow_up_status}</Text>
-                        <Text style={styles.detailSummary}>{m.title}</Text>
-                        <Text style={styles.detailMeta}>{m.summary}</Text>
-                      </View>
-                    ))
-                  )}
-
-                  <Divider />
-
-                  <Text style={styles.timelineSection}>
-                    Confirmed Memories ({timelineData.confirmed_memories.length})
-                  </Text>
-                  {timelineData.confirmed_memories.length === 0 ? (
-                    <Text style={styles.detailMeta}>No completed/confirmed memories yet.</Text>
-                  ) : (
-                    timelineData.confirmed_memories.map((m) => (
-                      <View key={m.id} style={styles.replyCard}>
-                        <Text style={styles.detailSummary}>{m.title}</Text>
-                        <Text style={styles.detailMeta}>{m.summary}</Text>
-                      </View>
-                    ))
-                  )}
-
-                  <Divider />
-
-                  <Text style={styles.timelineSection}>
-                    Scheduled Alarms ({timelineData.scheduled_alarms.length})
-                  </Text>
-                  {timelineData.scheduled_alarms.length === 0 ? (
-                    <Text style={styles.detailMeta}>No alarms linked to this contact.</Text>
-                  ) : (
-                    timelineData.scheduled_alarms.map((a) => (
-                      <View key={a.id} style={styles.replyCard}>
-                        <Text style={styles.detailSummary}>{a.label}</Text>
-                        <Text style={styles.detailMeta}>
-                          {new Date(a.trigger_at).toLocaleString()}
-                        </Text>
-                      </View>
-                    ))
-                  )}
-                </>
-              ) : null}
-            </ScrollView>
-          </Dialog.ScrollArea>
-          <Dialog.Actions>
-            <Button onPress={() => setTimelineTarget(null)}>Close</Button>
-          </Dialog.Actions>
-        </Dialog>
-
-        {/* Reversible Change / Unlink Contact Dialog */}
-        <Dialog visible={Boolean(contactEditTarget)} onDismiss={() => setContactEditTarget(null)}>
+        <Dialog style={dialogStyle} visible={Boolean(contactEditTarget)} onDismiss={() => setContactEditTarget(null)}>
           <Dialog.Title>Change or Unlink Contact</Dialog.Title>
           <Dialog.Content style={styles.dialogContent}>
-            <Text style={styles.detailMeta}>
+            <Text style={[styles.detailMeta, { color: p.textSecondary }]}>
               Updates only the contact link — your original memory text stays untouched.
             </Text>
-            {contactEditTarget?.contact_linked_by ? (
-              <Text style={styles.detailMeta}>
-                Current provenance: {contactEditTarget.contact_linked_by.replace('_', ' ')}
-              </Text>
-            ) : null}
             <TextInput
               label="Contact name"
               value={contactEditValue}
               onChangeText={setContactEditValue}
               mode="outlined"
               disabled={savingContact}
-              placeholder="e.g., Ananya Mehta"
+              textColor={p.textPrimary}
+              outlineColor={p.dialogBorder}
+              activeOutlineColor={p.accent}
+              style={{ backgroundColor: p.dialogInputBg }}
             />
           </Dialog.Content>
           <Dialog.Actions>
             {contactEditTarget?.contact ? (
-              <Button
-                textColor={theme.colors.danger}
-                disabled={savingContact}
-                onPress={() => handleSaveContactLink(true)}
-              >
+              <Button textColor={p.danger} disabled={savingContact} onPress={() => handleSaveContactLink(true)}>
                 Unlink
               </Button>
             ) : null}
-            <Button disabled={savingContact} onPress={() => setContactEditTarget(null)}>
-              Cancel
-            </Button>
-            <Button
-              mode="contained"
-              loading={savingContact}
-              disabled={savingContact}
-              onPress={() => handleSaveContactLink(false)}
-            >
+            <Button disabled={savingContact} onPress={() => setContactEditTarget(null)}>Cancel</Button>
+            <Button mode="contained" loading={savingContact} disabled={savingContact} onPress={() => handleSaveContactLink(false)}>
               Save Link
             </Button>
           </Dialog.Actions>
         </Dialog>
 
-        <Dialog visible={Boolean(replyTarget)} onDismiss={() => setReplyTarget(null)}>
+        <Dialog style={dialogStyle} visible={Boolean(replyTarget)} onDismiss={() => setReplyTarget(null)}>
           <Dialog.Title>Suggested Replies</Dialog.Title>
           <Dialog.Content style={styles.dialogContent}>
             {replyLoading ? (
               <View style={styles.busyRow}>
-                <ActivityIndicator size="small" color={theme.colors.primary} />
-                <Text style={styles.detailMeta}>Drafting smart replies...</Text>
+                <ActivityIndicator size="small" color={p.accent} />
+                <Text style={[styles.detailMeta, { color: p.textSecondary }]}>Drafting smart replies...</Text>
               </View>
             ) : replyError ? (
-              <Text style={styles.errorText}>{replyError}</Text>
+              <Text style={{ fontSize: 13, color: p.danger }}>{replyError}</Text>
             ) : (
               replyOptions.map((opt, i) => (
-                <View key={`${opt.tone}-${i}`} style={styles.replyCard}>
-                  <Text style={styles.replyTone}>{opt.tone}</Text>
-                  <Text selectable style={styles.detailSummary}>{opt.text}</Text>
-                  <Button
-                    mode="contained-tonal"
-                    icon="content-copy"
-                    compact
-                    onPress={() => handleShareReply(opt.text)}
-                    style={styles.replyBtn}
-                  >
-                    Copy / Send to WhatsApp
+                <View key={`${opt.tone}-${i}`} style={[styles.replyCard, { backgroundColor: p.metricBoxBg }]}>
+                  <Text style={[styles.replyTone, { color: p.accent }]}>{opt.tone}</Text>
+                  <Text selectable style={[styles.detailSummary, { color: p.textPrimary }]}>{opt.text}</Text>
+                  <Button mode="contained-tonal" icon="content-copy" compact onPress={() => handleShareReply(opt.text)} style={styles.replyBtn}>
+                    Copy / Send
                   </Button>
                 </View>
               ))
@@ -590,76 +568,34 @@ export function MemoryScreen() {
           </Dialog.Actions>
         </Dialog>
 
-        <Dialog visible={Boolean(alarmTarget)} onDismiss={() => setAlarmTarget(null)}>
-          <Dialog.Title>Set Alarm for Memory</Dialog.Title>
-          <Dialog.Content style={styles.dialogContent}>
-            <TextInput
-              label="Alarm Reminder Text"
-              value={alarmLabel}
-              onChangeText={setAlarmLabel}
-              mode="outlined"
-              disabled={savingAlarm}
-            />
-            <Text style={styles.detailMeta}>Remind me in (minutes from now):</Text>
-            <View style={styles.presetRow}>
-              {ALARM_PRESETS.map((p) => (
-                <Chip
-                  key={p.minutes}
-                  compact
-                  selected={alarmMinutes === String(p.minutes)}
-                  onPress={() => setAlarmMinutes(String(p.minutes))}
-                >
-                  {p.label}
-                </Chip>
-              ))}
-            </View>
-            <TextInput
-              label="Custom minutes from now"
-              value={alarmMinutes}
-              onChangeText={setAlarmMinutes}
-              keyboardType="number-pad"
-              mode="outlined"
-              disabled={savingAlarm}
-            />
-          </Dialog.Content>
-          <Dialog.Actions>
-            <Button disabled={savingAlarm} onPress={() => setAlarmTarget(null)}>
-              Cancel
-            </Button>
-            <Button
-              mode="contained"
-              loading={savingAlarm}
-              disabled={savingAlarm}
-              onPress={handleConfirmSetAlarm}
-            >
-              Set Alarm
-            </Button>
-          </Dialog.Actions>
-        </Dialog>
+        <ScheduleAlarmDialog
+          visible={Boolean(alarmTarget)}
+          initialLabel={alarmLabel}
+          saving={savingAlarm}
+          onDismiss={() => setAlarmTarget(null)}
+          onConfirm={handleConfirmSetAlarm}
+        />
 
-        <Dialog visible={Boolean(detailTarget)} onDismiss={() => setDetailTarget(null)}>
+        <Dialog style={dialogStyle} visible={Boolean(detailTarget)} onDismiss={() => setDetailTarget(null)}>
           <Dialog.Title>{detailTarget?.title}</Dialog.Title>
           <Dialog.Content style={styles.dialogContent}>
-            <Text style={styles.detailMeta}>
-              Source: {detailTarget?.source.toUpperCase()} • Status: {(detailTarget?.follow_up_status || 'pending').toUpperCase()}
+            <Text style={[styles.detailMeta, { color: p.textSecondary }]}>
+              Source: {detailTarget?.source.toUpperCase()} · Status: {(detailTarget?.follow_up_status || 'pending').toUpperCase()}
             </Text>
             {detailTarget?.contact ? (
-              <Text style={styles.detailMeta}>
-                Contact: {detailTarget.contact}
-                {detailTarget.contact_linked_by ? ` (${detailTarget.contact_linked_by.replace('_', ' ')})` : ''}
-              </Text>
+              <Text style={[styles.detailMeta, { color: p.textSecondary }]}>Contact: {detailTarget.contact}</Text>
             ) : null}
             {detailTarget?.event_time ? (
-              <Text style={styles.detailMeta}>Time: {detailTarget.event_time}</Text>
+              <Text style={[styles.detailMeta, { color: p.textSecondary }]}>Time: {detailTarget.event_time}</Text>
             ) : null}
-            <Text style={styles.detailSummary}>{detailTarget?.summary}</Text>
+            <Text style={[styles.detailSummary, { color: p.textPrimary }]}>{detailTarget?.summary}</Text>
           </Dialog.Content>
           <Dialog.Actions>
             <Button onPress={() => setDetailTarget(null)}>Close</Button>
           </Dialog.Actions>
         </Dialog>
 
-        <Dialog visible={Boolean(editTarget)} onDismiss={() => setEditTarget(null)}>
+        <Dialog style={dialogStyle} visible={Boolean(editTarget)} onDismiss={() => setEditTarget(null)}>
           <Dialog.Title>Edit Memory</Dialog.Title>
           <Dialog.Content style={styles.dialogContent}>
             <TextInput
@@ -668,6 +604,10 @@ export function MemoryScreen() {
               onChangeText={setEditTitle}
               mode="outlined"
               disabled={isUpdating}
+              textColor={p.textPrimary}
+              outlineColor={p.dialogBorder}
+              activeOutlineColor={p.accent}
+              style={{ backgroundColor: p.dialogInputBg }}
             />
             <TextInput
               label="Summary"
@@ -677,151 +617,98 @@ export function MemoryScreen() {
               multiline
               numberOfLines={3}
               disabled={isUpdating}
+              textColor={p.textPrimary}
+              outlineColor={p.dialogBorder}
+              activeOutlineColor={p.accent}
+              style={{ backgroundColor: p.dialogInputBg }}
             />
           </Dialog.Content>
           <Dialog.Actions>
-            <Button disabled={isUpdating} onPress={() => setEditTarget(null)}>
-              Cancel
-            </Button>
-            <Button mode="contained" loading={isUpdating} disabled={isUpdating} onPress={handleSaveEdit}>
-              Save
-            </Button>
+            <Button disabled={isUpdating} onPress={() => setEditTarget(null)}>Cancel</Button>
+            <Button mode="contained" loading={isUpdating} disabled={isUpdating} onPress={handleSaveEdit}>Save</Button>
           </Dialog.Actions>
         </Dialog>
 
-        <Dialog visible={Boolean(forgetTarget)} onDismiss={() => setForgetTarget(null)}>
+        <Dialog style={dialogStyle} visible={Boolean(forgetTarget)} onDismiss={() => setForgetTarget(null)}>
           <Dialog.Title>Forget this memory?</Dialog.Title>
           <Dialog.Content>
-            <Text style={styles.detailSummary}>
+            <Text style={[styles.detailSummary, { color: p.textPrimary }]}>
               This will permanently delete "{forgetTarget?.title}" from MemoSphere without keeping its sensitive content in the audit log.
             </Text>
           </Dialog.Content>
           <Dialog.Actions>
-            <Button disabled={isForgetting} onPress={() => setForgetTarget(null)}>
-              Cancel
-            </Button>
-            <Button
-              mode="contained"
-              buttonColor={theme.colors.danger}
-              loading={isForgetting}
-              disabled={isForgetting}
-              onPress={handleConfirmForget}
-            >
+            <Button disabled={isForgetting} onPress={() => setForgetTarget(null)}>Cancel</Button>
+            <Button mode="contained" buttonColor={p.danger} loading={isForgetting} disabled={isForgetting} onPress={handleConfirmForget}>
               Forget
             </Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>
 
-      <Snackbar visible={Boolean(snackbar)} onDismiss={() => setSnackbar('')} duration={2800}>
-        {snackbar}
-      </Snackbar>
+      <Portal>
+        <Snackbar
+          visible={Boolean(snackbar)}
+          onDismiss={() => setSnackbar('')}
+          duration={2800}
+          wrapperStyle={{ bottom: 92, zIndex: 999 }}
+          style={{
+            backgroundColor: p.isDark ? '#1B2740' : '#17233B',
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: p.dialogBorder,
+          }}
+        >
+          <Text style={{ color: '#F3F6FF', fontSize: 13 }}>{snackbar}</Text>
+        </Snackbar>
+      </Portal>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  headerRow: {
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  screenTitle: { fontSize: 26, fontWeight: '700', letterSpacing: -0.3 },
+  screenSubtitle: { fontSize: 13, lineHeight: 19 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  searchBar: { flex: 1, borderRadius: 14, elevation: 0, borderWidth: 1 },
+  searchBtn: { borderRadius: 12 },
+  searchModeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  searchModeCaption: { fontSize: 11, fontWeight: '500' },
+  filterScroll: { flexGrow: 0, maxHeight: 42 },
+  filterRow: { gap: theme.spacing.sm, paddingVertical: 2, alignItems: 'center' },
+  contactsSection: { gap: 8, padding: 14 },
+  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sectionTitle: { fontSize: 15, fontWeight: '700' },
+  sectionCount: { fontSize: 12, fontWeight: '700' },
+  contactDesc: { fontSize: 12, lineHeight: 17 },
+  contactList: { marginTop: 4 },
+  contactRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  screenTitle: {
-    ...theme.typography.titleLarge,
-  },
-  screenSubtitle: {
-    ...theme.typography.body,
-  },
-  searchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-  },
-  searchBar: {
-    flex: 1,
-    backgroundColor: theme.colors.surfaceSolid,
-    borderRadius: theme.radius.md,
-    elevation: 0,
+    gap: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: theme.colors.border,
   },
-  searchBtn: {
-    borderRadius: theme.radius.md,
-  },
-  searchModeCaption: {
-    ...theme.typography.caption,
-    fontSize: 11,
-  },
-  filterScroll: {
-    flexGrow: 0,
-    maxHeight: 42,
-  },
-  filterRow: {
-    gap: theme.spacing.sm,
-    paddingVertical: 2,
+  contactAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  contactStripWrap: {
-    gap: 4,
-  },
-  contactStripLabel: {
-    ...theme.typography.caption,
-    fontWeight: '700',
-  },
-  list: {
-    gap: theme.spacing.md,
-  },
-  timelineScroll: {
-    maxHeight: 360,
-    paddingHorizontal: 0,
-  },
-  timelineSection: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.primary,
-    textTransform: 'uppercase',
-  },
-  dialogContent: {
-    gap: theme.spacing.sm,
-    paddingVertical: 4,
-  },
-  busyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-    paddingVertical: theme.spacing.md,
-  },
-  errorText: {
-    fontSize: 13,
-    color: theme.colors.danger,
-  },
-  replyCard: {
-    backgroundColor: theme.colors.background,
-    padding: theme.spacing.sm,
-    borderRadius: theme.radius.md,
-    gap: 4,
-  },
-  replyTone: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: theme.colors.primary,
-    textTransform: 'uppercase',
-  },
-  replyBtn: {
-    alignSelf: 'flex-start',
-    borderRadius: theme.radius.sm,
-  },
-  presetRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  detailMeta: {
-    ...theme.typography.caption,
-    color: theme.colors.textSecondary,
-  },
-  detailSummary: {
-    ...theme.typography.body,
-    color: theme.colors.textPrimary,
-  },
+  contactAvatarText: { fontSize: 13, fontWeight: '700' },
+  contactInfo: { flex: 1, gap: 2 },
+  contactName: { fontSize: 14, fontWeight: '700' },
+  contactMeta: { fontSize: 12 },
+  list: { gap: theme.spacing.md },
+  dialogContent: { gap: theme.spacing.sm, paddingVertical: 4 },
+  busyRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingVertical: theme.spacing.md },
+  replyCard: { padding: theme.spacing.sm, borderRadius: 12, gap: 4 },
+  replyTone: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase' },
+  replyBtn: { alignSelf: 'flex-start', borderRadius: 10 },
+  presetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  detailMeta: { fontSize: 12 },
+  detailSummary: { fontSize: 14, lineHeight: 20 },
 });

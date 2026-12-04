@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useAppPalette } from '../../theme/useAppPalette';
 import { theme } from '../../theme';
 
 interface ErrorStateProps {
@@ -15,16 +16,13 @@ export function ErrorState({
   onRetry,
   retryLabel = 'Retry',
 }: ErrorStateProps) {
+  const p = useAppPalette();
   return (
     <View style={styles.container}>
-      <View style={styles.iconCircle}>
-        <MaterialCommunityIcons
-          name="cloud-off-outline"
-          size={24}
-          color={theme.colors.danger}
-        />
+      <View style={[styles.iconCircle, { backgroundColor: p.dangerSoft }]}>
+        <MaterialCommunityIcons name="cloud-off-outline" size={24} color={p.danger} />
       </View>
-      <Text style={styles.message}>{message}</Text>
+      <Text style={[styles.message, { color: p.textPrimary }]}>{message}</Text>
       {onRetry ? (
         <Button
           mode="contained-tonal"
@@ -48,21 +46,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     gap: theme.spacing.sm,
   },
-  iconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.dangerSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  message: {
-    ...theme.typography.body,
-    color: theme.colors.textPrimary,
-    textAlign: 'center',
-  },
-  button: {
-    marginTop: theme.spacing.xs,
-    borderRadius: theme.radius.md,
-  },
+  iconCircle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  message: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  button: { marginTop: theme.spacing.xs, borderRadius: theme.radius.md },
 });

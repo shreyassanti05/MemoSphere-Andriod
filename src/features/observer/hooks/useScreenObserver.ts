@@ -6,11 +6,16 @@ import {
   addCaptureStateListener,
   addFrameCapturedListener,
   isScreenObserverAvailable,
+  setScreenCaptureInterval,
   startScreenCapture,
   stopScreenCapture,
 } from '../../../../modules/screen-observer';
 import { observerApi } from '../../../api/endpoints/observer.api';
-import { useObserverStore } from '../../../store/useObserverStore';
+import {
+  CAPTURE_SPEED_CONFIG,
+  CaptureSpeedMode,
+  useObserverStore,
+} from '../../../store/useObserverStore';
 import { useAppModeStore } from '../../../store/useAppModeStore';
 import { ApiError } from '../../../types/contracts';
 
@@ -23,11 +28,13 @@ export function useScreenObserver() {
     isActive,
     permissionGranted,
     isAnalyzing,
+    captureSpeed,
     error,
     lastMessage,
     lastDetectionId,
     setActive,
     setAnalyzing,
+    setCaptureSpeed,
     setError,
     setLastResult,
   } = useObserverStore();
@@ -50,7 +57,7 @@ export function useScreenObserver() {
     });
 
     const frameSub = addFrameCapturedListener(async (frame) => {
-      // NEVER analyze MemoSphere itself while MemoSphere is in the foreground!
+      // NEVER analyze MemoSphere itself while MemoSphere is in the foreground
       if (AppState.currentState === 'active') {
         return;
       }
@@ -83,12 +90,22 @@ export function useScreenObserver() {
     };
   }, [nativeAvailable, queryClient, setActive, setAnalyzing, setError, setLastResult]);
 
+  const changeCaptureSpeed = async (mode: CaptureSpeedMode) => {
+    setCaptureSpeed(mode);
+    const ms = CAPTURE_SPEED_CONFIG[mode].intervalMs;
+    await setScreenCaptureInterval(ms);
+  };
+
   const startObservation = async () => {
     setError(null);
+    await setScreenCaptureInterval(CAPTURE_SPEED_CONFIG[captureSpeed].intervalMs);
     const res = await startScreenCapture();
     if (res.state === 'started') {
       setActive(true, true);
-      setLastResult('Live capture active — switch to Gmail, WhatsApp, or Call Logs (MemoSphere itself is ignored).', null);
+      setLastResult(
+        `Live capture active (${CAPTURE_SPEED_CONFIG[captureSpeed].label}) — switch to Gmail, WhatsApp, or Call Logs.`,
+        null
+      );
     } else if (res.state === 'denied') {
       setActive(false, false);
       setError('Screen capture permission was denied.');
@@ -96,7 +113,7 @@ export function useScreenObserver() {
       setActive(false, false);
       setError(
         res.detail ||
-          'Install your MemoSphere Development APK for live capture, or tap Screenshot below.'
+          'Install your MemoSphere Development APK for live capture, or tap Analyze Frame below.'
       );
     }
   };
@@ -160,9 +177,11 @@ export function useScreenObserver() {
     isActive,
     permissionGranted,
     isAnalyzing,
+    captureSpeed,
     error,
     lastMessage,
     lastDetectionId,
+    changeCaptureSpeed,
     startObservation,
     stopObservation,
     analyzeScreenshot,

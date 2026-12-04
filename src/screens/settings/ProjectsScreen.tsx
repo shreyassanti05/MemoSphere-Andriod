@@ -24,6 +24,7 @@ import {
 } from '../../api/endpoints/projects.api';
 import { LifeArea } from '../../api/schemas/memory.schema';
 import { ApiError } from '../../types/contracts';
+import { useAppPalette } from '../../theme/useAppPalette';
 import { theme } from '../../theme';
 
 const AREA_OPTIONS: Array<{ key: LifeArea; label: string }> = [
@@ -36,6 +37,14 @@ const AREA_OPTIONS: Array<{ key: LifeArea; label: string }> = [
 ];
 
 export function ProjectsScreen() {
+  const p = useAppPalette();
+  const dialogStyle = {
+    backgroundColor: p.dialogBg,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: p.dialogBorder,
+  };
+
   const { isPreviewSession } = useAuth();
   const [areas, setAreas] = useState<AreaSummary[]>([]);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
@@ -129,8 +138,10 @@ export function ProjectsScreen() {
     return (
       <ScreenContainer>
         <SurfaceCard style={styles.card}>
-          <Text style={styles.sectionTitle}>Projects & Life Areas</Text>
-          <Text style={styles.caption}>Sign in to organize your memories into life areas and projects.</Text>
+          <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>Projects & Life Areas</Text>
+          <Text style={[styles.caption, { color: p.textSecondary }]}>
+            Sign in to organize your memories into life areas and projects.
+          </Text>
         </SurfaceCard>
       </ScreenContainer>
     );
@@ -157,20 +168,28 @@ export function ProjectsScreen() {
   return (
     <ScreenContainer>
       <SurfaceCard style={styles.card}>
-        <Text style={styles.sectionTitle}>Life Areas</Text>
+        <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>Life Areas</Text>
         <View style={styles.areaGrid}>
           {areas.map((a) => (
-            <View key={a.area} style={styles.areaTile}>
-              <Text style={styles.areaName}>{a.area.toUpperCase()}</Text>
-              <Text style={styles.areaCount}>{a.pending} pending</Text>
-              <Text style={styles.caption}>{a.total} total</Text>
+            <View
+              key={a.area}
+              style={[
+                styles.areaTile,
+                { backgroundColor: p.inputBg, borderColor: p.glassBorder },
+              ]}
+            >
+              <Text style={[styles.areaName, { color: p.accent }]}>{a.area.toUpperCase()}</Text>
+              <Text style={[styles.areaCount, { color: p.textPrimary }]}>{a.pending} pending</Text>
+              <Text style={[styles.caption, { color: p.textSecondary }]}>{a.total} total</Text>
             </View>
           ))}
         </View>
       </SurfaceCard>
 
       <View style={styles.headerRow}>
-        <Text style={styles.sectionTitle}>Your Projects ({projects.length})</Text>
+        <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>
+          Your Projects ({projects.length})
+        </Text>
         <Button mode="contained-tonal" compact icon="plus" onPress={() => setCreateOpen(true)}>
           New Project
         </Button>
@@ -178,25 +197,27 @@ export function ProjectsScreen() {
 
       {projects.length === 0 ? (
         <SurfaceCard style={styles.card}>
-          <Text style={styles.caption}>
+          <Text style={[styles.caption, { color: p.textSecondary }]}>
             No projects yet. Create one (for example, "MemoSphere Launch" or "Semester Exams") to group tasks, notes, and alarms together.
           </Text>
         </SurfaceCard>
       ) : (
-        projects.map((p) => (
-          <SurfaceCard key={p.id} style={styles.card}>
+        projects.map((proj) => (
+          <SurfaceCard key={proj.id} style={styles.card}>
             <View style={styles.headerRow}>
               <View style={styles.flex1}>
-                <Text style={styles.projectTitle}>{p.name}</Text>
-                <Text style={styles.caption}>
-                  Area: {p.area.toUpperCase()} • {p.pending_follow_ups} pending • {p.scheduled_alarms} alarms
+                <Text style={[styles.projectTitle, { color: p.textPrimary }]}>{proj.name}</Text>
+                <Text style={[styles.caption, { color: p.textSecondary }]}>
+                  Area: {proj.area.toUpperCase()} · {proj.pending_follow_ups} pending · {proj.scheduled_alarms} alarms
                 </Text>
               </View>
-              <Button mode="outlined" compact onPress={() => handleOpenProject(p.id)}>
+              <Button mode="outlined" compact onPress={() => handleOpenProject(proj.id)}>
                 Open
               </Button>
             </View>
-            {p.description ? <Text style={styles.body}>{p.description}</Text> : null}
+            {proj.description ? (
+              <Text style={[styles.body, { color: p.textSecondary }]}>{proj.description}</Text>
+            ) : null}
           </SurfaceCard>
         ))
       )}
@@ -204,7 +225,7 @@ export function ProjectsScreen() {
       {overviewLoading ? <ActivityIndicator style={{ marginTop: 12 }} /> : null}
 
       <Portal>
-        <Dialog visible={createOpen} onDismiss={() => setCreateOpen(false)}>
+        <Dialog style={dialogStyle} visible={createOpen} onDismiss={() => setCreateOpen(false)}>
           <Dialog.Title>New Project</Dialog.Title>
           <Dialog.Content style={styles.dialogContent}>
             <TextInput
@@ -213,19 +234,36 @@ export function ProjectsScreen() {
               onChangeText={setNewName}
               mode="outlined"
               placeholder="e.g., MemoSphere Launch"
+              textColor={p.textPrimary}
+              outlineColor={p.dialogBorder}
+              activeOutlineColor={p.accent}
+              style={{ backgroundColor: p.dialogInputBg }}
             />
-            <Text style={styles.caption}>Life Area:</Text>
+            <Text style={[styles.caption, { color: p.textSecondary }]}>Life Area:</Text>
             <View style={styles.chipWrap}>
-              {AREA_OPTIONS.map((opt) => (
-                <Chip
-                  key={opt.key}
-                  compact
-                  selected={newArea === opt.key}
-                  onPress={() => setNewArea(opt.key)}
-                >
-                  {opt.label}
-                </Chip>
-              ))}
+              {AREA_OPTIONS.map((opt) => {
+                const active = newArea === opt.key;
+                return (
+                  <Chip
+                    key={opt.key}
+                    compact
+                    selected={active}
+                    style={{
+                      backgroundColor: active ? p.accent : p.dialogInputBg,
+                      borderColor: active ? p.accent : p.dialogBorder,
+                      borderWidth: 1,
+                    }}
+                    textStyle={{
+                      color: active ? '#FFFFFF' : p.textPrimary,
+                      fontWeight: '600',
+                      fontSize: 12,
+                    }}
+                    onPress={() => setNewArea(opt.key)}
+                  >
+                    {opt.label}
+                  </Chip>
+                );
+              })}
             </View>
             <TextInput
               label="Short description (optional)"
@@ -233,6 +271,10 @@ export function ProjectsScreen() {
               onChangeText={setNewDesc}
               mode="outlined"
               multiline
+              textColor={p.textPrimary}
+              outlineColor={p.dialogBorder}
+              activeOutlineColor={p.accent}
+              style={{ backgroundColor: p.dialogInputBg }}
             />
           </Dialog.Content>
           <Dialog.Actions>
@@ -243,61 +285,76 @@ export function ProjectsScreen() {
           </Dialog.Actions>
         </Dialog>
 
-        <Dialog visible={Boolean(selectedProject)} onDismiss={() => setSelectedProject(null)}>
+        <Dialog style={dialogStyle} visible={Boolean(selectedProject)} onDismiss={() => setSelectedProject(null)}>
           <Dialog.Title>{selectedProject?.project.name}</Dialog.Title>
           <Dialog.ScrollArea style={styles.scrollArea}>
             <ScrollView contentContainerStyle={styles.dialogContent}>
-              <Text style={styles.subHeader}>
+              <Text style={[styles.subHeader, { color: p.accent }]}>
                 Pending Follow-Ups ({selectedProject?.pending_follow_ups.length || 0})
               </Text>
               {selectedProject?.pending_follow_ups.length ? (
                 selectedProject.pending_follow_ups.map((m) => (
-                  <View key={m.id} style={styles.itemBox}>
-                    <Text style={styles.itemTitle}>{m.title}</Text>
-                    <Text style={styles.caption}>{m.summary}</Text>
+                  <View
+                    key={m.id}
+                    style={[styles.itemBox, { backgroundColor: p.dialogInputBg, borderColor: p.glassBorder }]}
+                  >
+                    <Text style={[styles.itemTitle, { color: p.textPrimary }]}>{m.title}</Text>
+                    <Text style={[styles.caption, { color: p.textSecondary }]}>{m.summary}</Text>
                   </View>
                 ))
               ) : (
-                <Text style={styles.caption}>Nothing pending for this project.</Text>
+                <Text style={[styles.caption, { color: p.textSecondary }]}>
+                  Nothing pending for this project.
+                </Text>
               )}
 
-              <Divider />
+              <Divider style={{ backgroundColor: p.divider }} />
 
-              <Text style={styles.subHeader}>
+              <Text style={[styles.subHeader, { color: p.accent }]}>
                 Completed Memories ({selectedProject?.completed_memories.length || 0})
               </Text>
               {selectedProject?.completed_memories.length ? (
                 selectedProject.completed_memories.map((m) => (
-                  <View key={m.id} style={styles.itemBox}>
-                    <Text style={styles.itemTitle}>{m.title}</Text>
-                    <Text style={styles.caption}>{m.summary}</Text>
+                  <View
+                    key={m.id}
+                    style={[styles.itemBox, { backgroundColor: p.dialogInputBg, borderColor: p.glassBorder }]}
+                  >
+                    <Text style={[styles.itemTitle, { color: p.textPrimary }]}>{m.title}</Text>
+                    <Text style={[styles.caption, { color: p.textSecondary }]}>{m.summary}</Text>
                   </View>
                 ))
               ) : (
-                <Text style={styles.caption}>No completed items yet.</Text>
+                <Text style={[styles.caption, { color: p.textSecondary }]}>No completed items yet.</Text>
               )}
 
-              <Divider />
+              <Divider style={{ backgroundColor: p.divider }} />
 
-              <Text style={styles.subHeader}>
+              <Text style={[styles.subHeader, { color: p.accent }]}>
                 Scheduled Alarms ({selectedProject?.scheduled_alarms.length || 0})
               </Text>
               {selectedProject?.scheduled_alarms.length ? (
                 selectedProject.scheduled_alarms.map((a) => (
-                  <View key={a.id} style={styles.itemBox}>
-                    <Text style={styles.itemTitle}>{a.label}</Text>
-                    <Text style={styles.caption}>{new Date(a.trigger_at).toLocaleString()}</Text>
+                  <View
+                    key={a.id}
+                    style={[styles.itemBox, { backgroundColor: p.dialogInputBg, borderColor: p.glassBorder }]}
+                  >
+                    <Text style={[styles.itemTitle, { color: p.textPrimary }]}>{a.label}</Text>
+                    <Text style={[styles.caption, { color: p.textSecondary }]}>
+                      {new Date(a.trigger_at).toLocaleString()}
+                    </Text>
                   </View>
                 ))
               ) : (
-                <Text style={styles.caption}>No alarms linked to this project.</Text>
+                <Text style={[styles.caption, { color: p.textSecondary }]}>
+                  No alarms linked to this project.
+                </Text>
               )}
             </ScrollView>
           </Dialog.ScrollArea>
           <Dialog.Actions>
             {selectedProject ? (
               <Button
-                textColor={theme.colors.danger}
+                textColor={p.danger}
                 onPress={() => handleDeleteProject(selectedProject.project.id)}
               >
                 Delete Project
@@ -319,25 +376,25 @@ const styles = StyleSheet.create({
   card: { gap: theme.spacing.sm },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   flex1: { flex: 1 },
-  sectionTitle: { ...theme.typography.titleMedium },
-  projectTitle: { ...theme.typography.titleSmall },
-  caption: { ...theme.typography.caption },
-  body: { ...theme.typography.body },
+  sectionTitle: { fontSize: 17, fontWeight: '700', lineHeight: 22 },
+  projectTitle: { fontSize: 15, fontWeight: '600', lineHeight: 20 },
+  caption: { fontSize: 12, lineHeight: 17 },
+  body: { fontSize: 14, lineHeight: 20 },
   areaGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   areaTile: {
     width: '30%',
     flexGrow: 1,
-    backgroundColor: theme.colors.background,
     borderRadius: theme.radius.md,
+    borderWidth: 1,
     padding: theme.spacing.sm,
     gap: 2,
   },
-  areaName: { fontSize: 11, fontWeight: '700', color: theme.colors.primary },
-  areaCount: { fontSize: 13, fontWeight: '700', color: theme.colors.textPrimary },
+  areaName: { fontSize: 11, fontWeight: '700' },
+  areaCount: { fontSize: 13, fontWeight: '700' },
   dialogContent: { gap: theme.spacing.sm, paddingVertical: 4 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   scrollArea: { maxHeight: 360, paddingHorizontal: 0 },
-  subHeader: { fontSize: 12, fontWeight: '700', color: theme.colors.primary, textTransform: 'uppercase' },
-  itemBox: { backgroundColor: theme.colors.background, padding: 8, borderRadius: theme.radius.sm, gap: 2 },
-  itemTitle: { fontSize: 13, fontWeight: '600', color: theme.colors.textPrimary },
+  subHeader: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
+  itemBox: { padding: 8, borderRadius: theme.radius.sm, borderWidth: 1, gap: 2 },
+  itemTitle: { fontSize: 13, fontWeight: '600' },
 });

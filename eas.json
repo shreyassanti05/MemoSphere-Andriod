@@ -1,7 +1,7 @@
 {
   "cli": {
-    "version": ">= 12.0.0",
-    "appVersionSource": "local"
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
   },
   "build": {
     "development": {
@@ -10,9 +10,7 @@
       "android": {
         "buildType": "apk"
       },
-      "env": {
-        "EXPO_PUBLIC_APP_ENV": "development"
-      }
+      "channel": "development"
     },
     "preview": {
       "distribution": "internal",
@@ -20,20 +18,17 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_APP_ENV": "staging",
-        "EXPO_PUBLIC_API_URL": "http://10.141.206.120:8000",
-        "EXPO_PUBLIC_WS_URL": "ws://10.141.206.120:8000",
-        "EXPO_PUBLIC_USE_MOCK": "false"
-      }
+        "EXPO_PUBLIC_USE_MOCK": "false",
+        "EXPO_PUBLIC_API_URL": "https://memosphere-backend.onrender.com"
+      },
+      "channel": "preview"
     },
     "production": {
+      "autoIncrement": true,
       "android": {
         "buildType": "app-bundle"
       },
-      "env": {
-        "EXPO_PUBLIC_APP_ENV": "production",
-        "EXPO_PUBLIC_USE_MOCK": "false"
-      }
+      "channel": "production"
     }
   }
 }

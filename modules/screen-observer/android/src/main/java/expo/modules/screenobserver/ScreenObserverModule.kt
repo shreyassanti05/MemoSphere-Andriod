@@ -22,7 +22,7 @@ import kotlin.math.abs
 
 class ScreenObserverModule : Module() {
   private val requestCode = 40921
-  private val captureIntervalMs = 8000L
+  private var captureIntervalMs = 2500L
   private var pendingPromise: Promise? = null
   private var mediaProjection: MediaProjection? = null
   private var virtualDisplay: VirtualDisplay? = null
@@ -79,6 +79,16 @@ class ScreenObserverModule : Module() {
       promise.resolve(shared)
     }
 
+    AsyncFunction("setCaptureInterval") { intervalMs: Int, promise: Promise ->
+      val clamped = intervalMs.toLong().coerceIn(1500L, 30000L)
+      captureIntervalMs = clamped
+      if (isCapturing) {
+        mainHandler.removeCallbacks(frameRunnable)
+        mainHandler.postDelayed(frameRunnable, captureIntervalMs)
+      }
+      promise.resolve(clamped.toInt())
+    }
+
     AsyncFunction("startCapture") { promise: Promise ->
       val activity = appContext.currentActivity
       if (activity == null) {
@@ -125,7 +135,7 @@ class ScreenObserverModule : Module() {
                 setupVirtualDisplay(activity, projection)
                 isCapturing = true
                 lastFrameSignature = 0
-                mainHandler.postDelayed(frameRunnable, 2000L)
+                mainHandler.postDelayed(frameRunnable, 1500L)
                 sendEvent("onCaptureStateChange", mapOf("state" to "started", "detail" to "Live observation active"))
                 promise?.resolve(mapOf("state" to "started"))
               }

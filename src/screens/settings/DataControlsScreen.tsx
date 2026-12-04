@@ -18,9 +18,18 @@ import { ErrorState } from '../../components/common/ErrorState';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import { authApi, PrivacySummaryResponse } from '../../api/endpoints/auth.api';
 import { ApiError } from '../../types/contracts';
+import { useAppPalette } from '../../theme/useAppPalette';
 import { theme } from '../../theme';
 
 export function DataControlsScreen() {
+  const p = useAppPalette();
+  const dialogStyle = {
+    backgroundColor: p.dialogBg,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: p.dialogBorder,
+  };
+
   const { isPreviewSession, logout } = useAuth();
   const [summary, setSummary] = useState<PrivacySummaryResponse | null>(null);
   const [loading, setLoading] = useState(!isPreviewSession);
@@ -125,8 +134,10 @@ export function DataControlsScreen() {
     return (
       <ScreenContainer>
         <SurfaceCard style={styles.card}>
-          <Text style={styles.sectionTitle}>Privacy & Data Controls</Text>
-          <Text style={styles.caption}>
+          <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>
+            Privacy & Data Controls
+          </Text>
+          <Text style={[styles.caption, { color: p.textSecondary }]}>
             Sign in to view your live privacy disclosures, export your data, or manage your account.
           </Text>
         </SurfaceCard>
@@ -156,12 +167,16 @@ export function DataControlsScreen() {
 
   return (
     <ScreenContainer>
-      {/* Single Master Pause Control */}
-      <SurfaceCard style={[styles.card, summary.master_pause_enabled ? styles.pausedCard : undefined]}>
+      <SurfaceCard
+        style={[
+          styles.card,
+          summary.master_pause_enabled ? { backgroundColor: p.warningSoft } : undefined,
+        ]}
+      >
         <View style={styles.switchRow}>
           <View style={styles.switchInfo}>
-            <Text style={styles.sectionTitle}>Pause MemoSphere</Text>
-            <Text style={styles.caption}>
+            <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>Pause MemoSphere</Text>
+            <Text style={[styles.caption, { color: p.textSecondary }]}>
               Stops live screen observation, ignores new captures, and holds interruptions quietly. Scheduled alarms remain active.
             </Text>
           </View>
@@ -173,33 +188,37 @@ export function DataControlsScreen() {
         </View>
       </SurfaceCard>
 
-      {/* Disclosures */}
       <SurfaceCard style={styles.card}>
-        <Text style={styles.sectionTitle}>How MemoSphere Handles Your Data</Text>
+        <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>
+          How MemoSphere Handles Your Data
+        </Text>
 
-        <Text style={styles.fieldLabel}>1. Screen Observation</Text>
-        <Text style={styles.body}>{disclosures.screen_observation}</Text>
-        <Divider />
+        <Text style={[styles.fieldLabel, { color: p.textPrimary }]}>1. Screen Observation</Text>
+        <Text style={[styles.body, { color: p.textSecondary }]}>
+          {disclosures.screen_observation}
+        </Text>
+        <Divider style={{ backgroundColor: p.divider }} />
 
-        <Text style={styles.fieldLabel}>2. Backend-Local OCR</Text>
-        <Text style={styles.body}>{disclosures.local_ocr}</Text>
-        <Divider />
+        <Text style={[styles.fieldLabel, { color: p.textPrimary }]}>2. Backend-Local OCR</Text>
+        <Text style={[styles.body, { color: p.textSecondary }]}>{disclosures.local_ocr}</Text>
+        <Divider style={{ backgroundColor: p.divider }} />
 
-        <Text style={styles.fieldLabel}>3. Gemini AI Reasoning</Text>
-        <Text style={styles.body}>{disclosures.gemini_ai}</Text>
-        <Divider />
+        <Text style={[styles.fieldLabel, { color: p.textPrimary }]}>3. Gemini AI Reasoning</Text>
+        <Text style={[styles.body, { color: p.textSecondary }]}>{disclosures.gemini_ai}</Text>
+        <Divider style={{ backgroundColor: p.divider }} />
 
-        <Text style={styles.fieldLabel}>4. Database Storage & Retention</Text>
-        <Text style={styles.body}>{disclosures.data_storage}</Text>
-        <Text style={styles.metaLine}>
-          Stored in your account: {counts.memories} memories • {counts.alarms} alarms • {counts.projects} projects • {counts.timeline_events} timeline events • {counts.assistant_messages} chat messages
+        <Text style={[styles.fieldLabel, { color: p.textPrimary }]}>
+          4. Database Storage & Retention
+        </Text>
+        <Text style={[styles.body, { color: p.textSecondary }]}>{disclosures.data_storage}</Text>
+        <Text style={[styles.metaLine, { color: p.accent }]}>
+          Stored in your account: {counts.memories} memories · {counts.alarms} alarms · {counts.projects} projects · {counts.timeline_events} timeline events · {counts.assistant_messages} chat messages
         </Text>
       </SurfaceCard>
 
-      {/* Export My Data */}
       <SurfaceCard style={styles.card}>
-        <Text style={styles.sectionTitle}>Export My Data</Text>
-        <Text style={styles.caption}>
+        <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>Export My Data</Text>
+        <Text style={[styles.caption, { color: p.textSecondary }]}>
           Generate a consistent JSON snapshot of your profile, settings, memories, alarms, projects, timeline, and assistant history (excludes password hashes and tokens).
         </Text>
         <Button
@@ -214,27 +233,28 @@ export function DataControlsScreen() {
         </Button>
       </SurfaceCard>
 
-      {/* Delete Account */}
       <SurfaceCard style={styles.card}>
-        <Text style={[styles.sectionTitle, { color: theme.colors.danger }]}>Delete Account</Text>
-        <Text style={styles.caption}>{disclosures.deletion_policy}</Text>
+        <Text style={[styles.sectionTitle, { color: p.danger }]}>Delete Account</Text>
+        <Text style={[styles.caption, { color: p.textSecondary }]}>
+          {disclosures.deletion_policy}
+        </Text>
         <Button
           mode="outlined"
           icon="account-remove-outline"
-          textColor={theme.colors.danger}
+          textColor={p.danger}
           disabled={busy}
           onPress={() => setDeleteDialogOpen(true)}
-          style={[styles.btn, { borderColor: theme.colors.danger }]}
+          style={[styles.btn, { borderColor: p.danger }]}
         >
           Permanently Delete Account
         </Button>
       </SurfaceCard>
 
       <Portal>
-        <Dialog visible={deleteDialogOpen} onDismiss={() => setDeleteDialogOpen(false)}>
+        <Dialog style={dialogStyle} visible={deleteDialogOpen} onDismiss={() => setDeleteDialogOpen(false)}>
           <Dialog.Title>Delete MemoSphere Account?</Dialog.Title>
           <Dialog.Content style={styles.dialogContent}>
-            <Text style={styles.caption}>
+            <Text style={[styles.caption, { color: p.textSecondary }]}>
               This permanently removes your account, memories, alarms, projects, timeline logs, and active sessions. Enter your password and type DELETE to confirm.
             </Text>
             <TextInput
@@ -244,6 +264,10 @@ export function DataControlsScreen() {
               secureTextEntry
               mode="outlined"
               disabled={deleting}
+              textColor={p.textPrimary}
+              outlineColor={p.dialogBorder}
+              activeOutlineColor={p.accent}
+              style={{ backgroundColor: p.dialogInputBg }}
             />
             <TextInput
               label='Type "DELETE" to confirm'
@@ -252,6 +276,10 @@ export function DataControlsScreen() {
               autoCapitalize="characters"
               mode="outlined"
               disabled={deleting}
+              textColor={p.textPrimary}
+              outlineColor={p.dialogBorder}
+              activeOutlineColor={p.accent}
+              style={{ backgroundColor: p.dialogInputBg }}
             />
           </Dialog.Content>
           <Dialog.Actions>
@@ -260,7 +288,7 @@ export function DataControlsScreen() {
             </Button>
             <Button
               mode="contained"
-              buttonColor={theme.colors.danger}
+              buttonColor={p.danger}
               loading={deleting}
               disabled={deleting}
               onPress={handleConfirmDeleteAccount}
@@ -280,20 +308,12 @@ export function DataControlsScreen() {
 
 const styles = StyleSheet.create({
   card: { gap: theme.spacing.sm },
-  pausedCard: {
-    backgroundColor: theme.colors.warningSoft,
-  },
-  sectionTitle: { ...theme.typography.titleMedium },
-  fieldLabel: { ...theme.typography.titleSmall },
-  body: { ...theme.typography.body, fontSize: 13 },
-  caption: { ...theme.typography.caption },
-  metaLine: { fontSize: 12, fontWeight: '600', color: theme.colors.primary },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: theme.spacing.md,
-  },
+  sectionTitle: { fontSize: 17, fontWeight: '700', lineHeight: 22 },
+  fieldLabel: { fontSize: 15, fontWeight: '600', lineHeight: 20 },
+  body: { fontSize: 13, lineHeight: 19 },
+  caption: { fontSize: 12, lineHeight: 17 },
+  metaLine: { fontSize: 12, fontWeight: '600' },
+  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.md },
   switchInfo: { flex: 1, gap: 4 },
   btn: { borderRadius: theme.radius.md, marginTop: 4 },
   dialogContent: { gap: theme.spacing.sm },

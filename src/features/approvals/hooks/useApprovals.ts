@@ -19,6 +19,8 @@ export function useApprovals() {
   const invalidateAll = () => {
     queryClient.invalidateQueries({ queryKey: ['approvals'] });
     queryClient.invalidateQueries({ queryKey: ['memories'] });
+    queryClient.invalidateQueries({ queryKey: ['alarms'] });
+    queryClient.invalidateQueries({ queryKey: ['daily-briefing'] });
     queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
   };
 

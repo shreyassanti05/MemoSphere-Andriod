@@ -23,6 +23,24 @@ export interface ContactTimelineResponse {
   scheduled_alarms: AlarmItem[];
 }
 
+export interface MemoryEventHistoryEntry {
+  id: string;
+  event_stage: string;
+  previous_value?: string | null;
+  new_value?: string | null;
+  reason?: string | null;
+  confidence?: number | null;
+  created_at: string;
+}
+
+export interface MemoryEventHistoryResponse {
+  memory_id: string;
+  title: string;
+  current_status: string;
+  current_event_time?: string | null;
+  history: MemoryEventHistoryEntry[];
+}
+
 function parseOrThrow<T>(result: { success: boolean; data?: T }, fallbackMsg: string): T {
   if (!result.success) {
     throw { code: 'INVALID_RESPONSE', message: fallbackMsg };
@@ -68,6 +86,11 @@ export const memoryApi = {
       MemoryItemSchema.safeParse(data),
       'Memory detail response did not match the expected format.'
     );
+  },
+
+  async getMemoryHistory(memoryId: string): Promise<MemoryEventHistoryResponse> {
+    const { data } = await axiosClient.get(`/memories/${memoryId}/history`);
+    return data as MemoryEventHistoryResponse;
   },
 
   async updateMemory(

@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useAppPalette } from '../../theme/useAppPalette';
 import { theme } from '../../theme';
 
 interface OfflineBannerProps {
@@ -15,15 +16,12 @@ export function OfflineBanner({
   onRetry,
   onEnablePreview,
 }: OfflineBannerProps) {
+  const p = useAppPalette();
   return (
-    <View style={styles.banner}>
+    <View style={[styles.banner, { backgroundColor: p.dangerSoft, borderColor: p.danger }]}>
       <View style={styles.row}>
-        <MaterialCommunityIcons
-          name="wifi-off"
-          size={18}
-          color={theme.colors.danger}
-        />
-        <Text style={styles.text}>{message}</Text>
+        <MaterialCommunityIcons name="wifi-off" size={18} color={p.danger} />
+        <Text style={[styles.text, { color: p.danger }]}>{message}</Text>
       </View>
       <View style={styles.actions}>
         <Button mode="contained-tonal" compact onPress={onRetry}>
@@ -40,28 +38,8 @@ export function OfflineBanner({
 }
 
 const styles = StyleSheet.create({
-  banner: {
-    backgroundColor: theme.colors.dangerSoft,
-    borderColor: 'rgba(239, 68, 68, 0.25)',
-    borderWidth: 1,
-    borderRadius: theme.radius.md,
-    padding: theme.spacing.md,
-    gap: theme.spacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-  },
-  text: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '500',
-    color: theme.colors.danger,
-  },
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-  },
+  banner: { borderWidth: 1, borderRadius: theme.radius.md, padding: theme.spacing.md, gap: theme.spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  text: { flex: 1, fontSize: 13, fontWeight: '500' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
 });

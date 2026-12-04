@@ -25,6 +25,7 @@ import {
   RETENTION_DAY_OPTIONS,
 } from '../../config/constants';
 import { ApiError } from '../../types/contracts';
+import { useAppPalette } from '../../theme/useAppPalette';
 import { theme } from '../../theme';
 
 const QUIET_PRESETS = [
@@ -43,6 +44,7 @@ function formatHour(hour: number): string {
 }
 
 export function PrivacyScreen() {
+  const p = useAppPalette();
   const { isPreviewSession } = useAuth();
   const deviceTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
 
@@ -224,12 +226,16 @@ export function PrivacyScreen() {
 
   return (
     <ScreenContainer>
-      {/* Master Pause */}
-      <SurfaceCard style={[styles.card, settings.master_pause_enabled ? styles.pausedCard : undefined]}>
+      <SurfaceCard
+        style={[
+          styles.card,
+          settings.master_pause_enabled ? { backgroundColor: p.warningSoft } : undefined,
+        ]}
+      >
         <View style={styles.switchRow}>
           <View style={styles.switchInfo}>
-            <Text style={styles.sectionTitle}>Pause MemoSphere</Text>
-            <Text style={styles.caption}>
+            <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>Pause MemoSphere</Text>
+            <Text style={[styles.caption, { color: p.textSecondary }]}>
               Stops screen observation & live interruptions together. Scheduled alarms stay active.
             </Text>
           </View>
@@ -240,15 +246,15 @@ export function PrivacyScreen() {
         </View>
       </SurfaceCard>
 
-      {/* Focus & Attention Controls */}
       <SurfaceCard style={styles.card}>
-        <Text style={styles.sectionTitle}>Focus & Attention Controls</Text>
-        <Text style={styles.caption}>
+        <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>
+          Focus & Attention Controls
+        </Text>
+        <Text style={[styles.caption, { color: p.textSecondary }]}>
           Evaluated in your timezone ({deviceTz}). Held items wait safely for your Daily Briefing.
         </Text>
 
-        {/* Quick Pause */}
-        <Text style={styles.fieldLabel}>
+        <Text style={[styles.fieldLabel, { color: p.textPrimary }]}>
           {isPaused
             ? `Paused until ${new Date(settings.paused_until as string).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
             : 'Quick Pause Suggestions'}
@@ -270,13 +276,12 @@ export function PrivacyScreen() {
           )}
         </View>
 
-        <Divider style={styles.divider} />
+        <Divider style={[styles.divider, { backgroundColor: p.divider }]} />
 
-        {/* Quiet Hours — Custom Start & End Time */}
         <View style={styles.switchRow}>
           <View style={styles.switchInfo}>
-            <Text style={styles.fieldLabel}>Quiet Hours</Text>
-            <Text style={styles.caption}>
+            <Text style={[styles.fieldLabel, { color: p.textPrimary }]}>Quiet Hours</Text>
+            <Text style={[styles.caption, { color: p.textSecondary }]}>
               No live interruptions during rest or deep work (handles midnight wrap).
             </Text>
           </View>
@@ -289,7 +294,7 @@ export function PrivacyScreen() {
         {settings.quiet_hours_enabled ? (
           <View style={styles.customBox}>
             <View style={styles.stepperRow}>
-              <Text style={styles.stepperLabel}>Start Time</Text>
+              <Text style={[styles.stepperLabel, { color: p.textPrimary }]}>Start Time</Text>
               <View style={styles.stepperControls}>
                 <IconButton
                   icon="minus"
@@ -297,7 +302,7 @@ export function PrivacyScreen() {
                   size={18}
                   onPress={() => stepQuietHour('quiet_start_hour', -1)}
                 />
-                <Text style={styles.stepperValue}>
+                <Text style={[styles.stepperValue, { color: p.accent }]}>
                   {formatHour(settings.quiet_start_hour)}
                 </Text>
                 <IconButton
@@ -310,7 +315,7 @@ export function PrivacyScreen() {
             </View>
 
             <View style={styles.stepperRow}>
-              <Text style={styles.stepperLabel}>End Time</Text>
+              <Text style={[styles.stepperLabel, { color: p.textPrimary }]}>End Time</Text>
               <View style={styles.stepperControls}>
                 <IconButton
                   icon="minus"
@@ -318,7 +323,7 @@ export function PrivacyScreen() {
                   size={18}
                   onPress={() => stepQuietHour('quiet_end_hour', -1)}
                 />
-                <Text style={styles.stepperValue}>
+                <Text style={[styles.stepperValue, { color: p.accent }]}>
                   {formatHour(settings.quiet_end_hour)}
                 </Text>
                 <IconButton
@@ -330,41 +335,41 @@ export function PrivacyScreen() {
               </View>
             </View>
 
-            <Text style={styles.caption}>
+            <Text style={[styles.caption, { color: p.textSecondary }]}>
               Active: {formatHour(settings.quiet_start_hour)} – {formatHour(settings.quiet_end_hour)}
               {isOvernightQuiet ? ' (overnight)' : ''}
             </Text>
 
             <View style={styles.chipWrap}>
-              {QUIET_PRESETS.map((p) => (
+              {QUIET_PRESETS.map((preset) => (
                 <Chip
-                  key={p.label}
+                  key={preset.label}
                   compact
                   selected={
-                    settings.quiet_start_hour === p.start && settings.quiet_end_hour === p.end
+                    settings.quiet_start_hour === preset.start &&
+                    settings.quiet_end_hour === preset.end
                   }
                   onPress={() =>
                     setSettings((s) => ({
                       ...s,
-                      quiet_start_hour: p.start,
-                      quiet_end_hour: p.end,
+                      quiet_start_hour: preset.start,
+                      quiet_end_hour: preset.end,
                     }))
                   }
                 >
-                  {p.label}
+                  {preset.label}
                 </Chip>
               ))}
             </View>
           </View>
         ) : null}
 
-        <Divider style={styles.divider} />
+        <Divider style={[styles.divider, { backgroundColor: p.divider }]} />
 
-        {/* Important Only Mode */}
         <View style={styles.switchRow}>
           <View style={styles.switchInfo}>
-            <Text style={styles.fieldLabel}>Important Only Mode</Text>
-            <Text style={styles.caption}>
+            <Text style={[styles.fieldLabel, { color: p.textPrimary }]}>Important Only Mode</Text>
+            <Text style={[styles.caption, { color: p.textSecondary }]}>
               Only interrupt for meetings, deadlines, alarms & missed calls. Everything else waits for your briefing.
             </Text>
           </View>
@@ -374,12 +379,13 @@ export function PrivacyScreen() {
           />
         </View>
 
-        <Divider style={styles.divider} />
+        <Divider style={[styles.divider, { backgroundColor: p.divider }]} />
 
-        {/* Max Daily Suggestions — Custom Value (1–100) */}
-        <Text style={styles.fieldLabel}>Max live suggestions per day (1–100)</Text>
+        <Text style={[styles.fieldLabel, { color: p.textPrimary }]}>
+          Max live suggestions per day (1–100)
+        </Text>
         <View style={styles.stepperRow}>
-          <Text style={styles.stepperLabel}>Custom Limit</Text>
+          <Text style={[styles.stepperLabel, { color: p.textPrimary }]}>Custom Limit</Text>
           <View style={styles.stepperControls}>
             <IconButton
               icon="minus"
@@ -396,7 +402,10 @@ export function PrivacyScreen() {
               onChangeText={handleDailyCapTextChange}
               onBlur={handleDailyCapBlur}
               maxLength={3}
-              style={styles.capInput}
+              textColor={p.textPrimary}
+              outlineColor={p.glassBorder}
+              activeOutlineColor={p.accent}
+              style={[styles.capInput, { backgroundColor: p.inputBg }]}
               contentStyle={styles.capInputContent}
             />
             <IconButton
@@ -421,10 +430,9 @@ export function PrivacyScreen() {
           ))}
         </View>
 
-        <Divider style={styles.divider} />
+        <Divider style={[styles.divider, { backgroundColor: p.divider }]} />
 
-        {/* Test Current Focus Settings */}
-        <Text style={styles.fieldLabel}>Test Saved Focus Rules</Text>
+        <Text style={[styles.fieldLabel, { color: p.textPrimary }]}>Test Saved Focus Rules</Text>
         <View style={styles.chipWrap}>
           <Button mode="contained-tonal" compact onPress={() => handleTestPolicy('normal')}>
             Test Normal Msg
@@ -434,19 +442,20 @@ export function PrivacyScreen() {
           </Button>
         </View>
         {testResult ? (
-          <View style={styles.testBox}>
-            <Text style={styles.testDecision}>
+          <View style={[styles.testBox, { backgroundColor: p.accentSoft }]}>
+            <Text style={[styles.testDecision, { color: p.accent }]}>
               Decision: {testResult.decision.toUpperCase()} ({testResult.delivered_today}/{testResult.max_daily_suggestions} today)
             </Text>
-            <Text style={styles.caption}>{testResult.reason}</Text>
+            <Text style={[styles.caption, { color: p.textSecondary }]}>{testResult.reason}</Text>
           </View>
         ) : null}
       </SurfaceCard>
 
-      {/* Alarm & Follow-Up Preferences */}
       <SurfaceCard style={styles.card}>
-        <Text style={styles.sectionTitle}>Alarm & Memory Retention</Text>
-        <Text style={styles.fieldLabel}>
+        <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>
+          Alarm & Memory Retention
+        </Text>
+        <Text style={[styles.fieldLabel, { color: p.textPrimary }]}>
           Meeting alarm lead time ({settings.meeting_lead_hours}h before)
         </Text>
         <View style={styles.chipWrap}>
@@ -462,7 +471,7 @@ export function PrivacyScreen() {
           ))}
         </View>
 
-        <Text style={styles.fieldLabel}>
+        <Text style={[styles.fieldLabel, { color: p.textPrimary }]}>
           Missed-call reminder (after {settings.missed_call_reminder_days}d)
         </Text>
         <View style={styles.chipWrap}>
@@ -480,7 +489,7 @@ export function PrivacyScreen() {
           ))}
         </View>
 
-        <Text style={styles.fieldLabel}>Memory retention window</Text>
+        <Text style={[styles.fieldLabel, { color: p.textPrimary }]}>Memory retention window</Text>
         <View style={styles.chipWrap}>
           {RETENTION_DAY_OPTIONS.map((opt) => (
             <Chip
@@ -515,86 +524,22 @@ export function PrivacyScreen() {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: theme.spacing.sm,
-  },
-  pausedCard: {
-    backgroundColor: theme.colors.warningSoft,
-  },
-  sectionTitle: {
-    ...theme.typography.titleMedium,
-  },
-  fieldLabel: {
-    ...theme.typography.titleSmall,
-  },
-  caption: {
-    ...theme.typography.caption,
-  },
-  chipWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: theme.spacing.sm,
-  },
-  divider: {
-    marginVertical: theme.spacing.xs,
-  },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: theme.spacing.md,
-  },
-  switchInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  customBox: {
-    gap: theme.spacing.xs,
-    paddingTop: theme.spacing.xs,
-  },
-  stepperRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  stepperLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-  },
-  stepperControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.xs,
-  },
-  stepperValue: {
-    minWidth: 84,
-    textAlign: 'center',
-    fontSize: 15,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  capInput: {
-    width: 68,
-    height: 38,
-    backgroundColor: theme.colors.surface,
-  },
-  capInputContent: {
-    textAlign: 'center',
-    fontWeight: '700',
-  },
-  testBox: {
-    backgroundColor: theme.colors.primarySoft,
-    padding: theme.spacing.sm,
-    borderRadius: theme.radius.md,
-    gap: 2,
-  },
-  testDecision: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  saveBtn: {
-    borderRadius: theme.radius.md,
-  },
+  card: { gap: theme.spacing.sm },
+  sectionTitle: { fontSize: 17, fontWeight: '700', lineHeight: 22 },
+  fieldLabel: { fontSize: 15, fontWeight: '600', lineHeight: 20 },
+  caption: { fontSize: 12, lineHeight: 17 },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
+  divider: { marginVertical: theme.spacing.xs },
+  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.md },
+  switchInfo: { flex: 1, gap: 2 },
+  customBox: { gap: theme.spacing.xs, paddingTop: theme.spacing.xs },
+  stepperRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  stepperLabel: { fontSize: 14, fontWeight: '600' },
+  stepperControls: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
+  stepperValue: { minWidth: 84, textAlign: 'center', fontSize: 15, fontWeight: '700' },
+  capInput: { width: 68, height: 38 },
+  capInputContent: { textAlign: 'center', fontWeight: '700' },
+  testBox: { padding: theme.spacing.sm, borderRadius: theme.radius.md, gap: 2 },
+  testDecision: { fontSize: 12, fontWeight: '700' },
+  saveBtn: { borderRadius: theme.radius.md },
 });

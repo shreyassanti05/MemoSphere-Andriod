@@ -22,6 +22,7 @@ export interface CapturedFrameEvent {
 interface ExpoScreenObserverModule {
   startCapture: () => Promise<{ state: CaptureState; detail?: string }>;
   stopCapture: () => Promise<{ state: CaptureState; detail?: string }>;
+  setCaptureInterval?: (intervalMs: number) => Promise<number>;
   getSharedText?: () => Promise<string | null>;
   addListener?: (eventName: string, listener: (event: unknown) => void) => { remove: () => void };
 }
@@ -48,6 +49,18 @@ export async function startScreenCapture(): Promise<CaptureStateEvent> {
     };
   }
   return mod.startCapture();
+}
+
+export async function setScreenCaptureInterval(intervalMs: number): Promise<number> {
+  const mod = getNativeModule();
+  if (!mod || typeof mod.setCaptureInterval !== 'function') {
+    return intervalMs;
+  }
+  try {
+    return await mod.setCaptureInterval(intervalMs);
+  } catch {
+    return intervalMs;
+  }
 }
 
 export async function stopScreenCapture(): Promise<CaptureStateEvent> {

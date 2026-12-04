@@ -1,36 +1,23 @@
-﻿# Dependencies
 node_modules/
-
-# Expo
 .expo/
+.expo-shared/
 dist/
 web-build/
-expo-env.d.ts
-
-# Native builds
+android/
+ios/
+.env
+.env.*
+!.env.example
 *.jks
 *.p8
 *.p12
 *.key
 *.mobileprovision
 *.orig.*
-/android/
-ios/
-
-# Local environment secrets (NEVER commit .env)
-.env
-.env.local
-.env.*.local
-
-# Logs & OS files
+*.apk
+*.aab
 npm-debug.*
 yarn-debug.*
 yarn-error.*
 .DS_Store
 Thumbs.db
-
-# Gradle generated files
-.gradle/**/.gradle/
-**/build/
-
-**/.gradle/

@@ -31,4 +31,5 @@ export type SettingsStackParamList = {
 export type AppStackParamList = {
   MainTabs: undefined;
   Settings: NavigatorScreenParams<SettingsStackParamList> | undefined;
+  ContactDetails: { contactName: string; linkedBy?: string };
 };

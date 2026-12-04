@@ -6,9 +6,11 @@ import { SurfaceCard } from '../../components/SurfaceCard';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import { authApi } from '../../api/endpoints/auth.api';
 import { ApiError } from '../../types/contracts';
+import { useAppPalette } from '../../theme/useAppPalette';
 import { theme } from '../../theme';
 
 export function ProfileScreen() {
+  const p = useAppPalette();
   const { user, isPreviewSession, updateUser, logout } = useAuth();
   const [fullName, setFullName] = useState(user?.full_name || '');
   const [saving, setSaving] = useState(false);
@@ -45,13 +47,16 @@ export function ProfileScreen() {
   return (
     <ScreenContainer>
       <SurfaceCard style={styles.card}>
-        <Text style={styles.title}>Account Information</Text>
+        <Text style={[styles.title, { color: p.textPrimary }]}>Account Information</Text>
         <TextInput
           label="Email"
           value={user?.email || ''}
           mode="outlined"
           disabled
-          style={styles.input}
+          textColor={p.textMuted}
+          outlineColor={p.glassBorder}
+          activeOutlineColor={p.accent}
+          style={{ backgroundColor: p.inputBg }}
         />
         <TextInput
           label="Full Name"
@@ -59,7 +64,10 @@ export function ProfileScreen() {
           onChangeText={setFullName}
           mode="outlined"
           disabled={saving}
-          style={styles.input}
+          textColor={p.textPrimary}
+          outlineColor={p.glassBorder}
+          activeOutlineColor={p.accent}
+          style={{ backgroundColor: p.inputBg }}
         />
         {error ? <HelperText type="error">{error}</HelperText> : null}
 
@@ -77,9 +85,9 @@ export function ProfileScreen() {
       <Button
         mode="outlined"
         icon="logout"
-        textColor={theme.colors.danger}
+        textColor={p.danger}
         onPress={logout}
-        style={styles.logoutBtn}
+        style={[styles.logoutBtn, { borderColor: p.danger }]}
       >
         Log Out
       </Button>
@@ -92,21 +100,8 @@ export function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: theme.spacing.sm,
-  },
-  title: {
-    ...theme.typography.titleMedium,
-  },
-  input: {
-    backgroundColor: theme.colors.surfaceSolid,
-  },
-  btn: {
-    marginTop: theme.spacing.xs,
-    borderRadius: theme.radius.md,
-  },
-  logoutBtn: {
-    borderColor: theme.colors.danger,
-    borderRadius: theme.radius.md,
-  },
+  card: { gap: theme.spacing.sm },
+  title: { fontSize: 17, fontWeight: '700', lineHeight: 22 },
+  btn: { marginTop: theme.spacing.xs, borderRadius: theme.radius.md },
+  logoutBtn: { borderRadius: theme.radius.md },
 });

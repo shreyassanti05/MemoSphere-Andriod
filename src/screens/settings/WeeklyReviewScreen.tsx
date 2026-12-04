@@ -10,9 +10,11 @@ import { useAuth } from '../../features/auth/hooks/useAuth';
 import { projectsApi, WeeklyReviewResponse } from '../../api/endpoints/projects.api';
 import { memoryApi } from '../../api/endpoints/memory.api';
 import { ApiError } from '../../types/contracts';
+import { useAppPalette } from '../../theme/useAppPalette';
 import { theme } from '../../theme';
 
 export function WeeklyReviewScreen() {
+  const p = useAppPalette();
   const queryClient = useQueryClient();
   const { isPreviewSession } = useAuth();
   const [review, setReview] = useState<WeeklyReviewResponse | null>(null);
@@ -68,8 +70,10 @@ export function WeeklyReviewScreen() {
     return (
       <ScreenContainer>
         <SurfaceCard style={styles.card}>
-          <Text style={styles.sectionTitle}>Weekly Review</Text>
-          <Text style={styles.caption}>Sign in to view your weekly summary and priorities.</Text>
+          <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>Weekly Review</Text>
+          <Text style={[styles.caption, { color: p.textSecondary }]}>
+            Sign in to view your weekly summary and priorities.
+          </Text>
         </SurfaceCard>
       </ScreenContainer>
     );
@@ -96,58 +100,73 @@ export function WeeklyReviewScreen() {
   return (
     <ScreenContainer>
       <SurfaceCard style={styles.card}>
-        <Text style={styles.sectionTitle}>Week of {review.week_range}</Text>
+        <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>
+          Week of {review.week_range}
+        </Text>
         <View style={styles.statsRow}>
-          <View style={styles.statPill}>
-            <Text style={styles.statNum}>{review.counts.completed}</Text>
-            <Text style={styles.caption}>Completed</Text>
-          </View>
-          <View style={styles.statPill}>
-            <Text style={styles.statNum}>{review.counts.pending}</Text>
-            <Text style={styles.caption}>Pending</Text>
-          </View>
-          <View style={styles.statPill}>
-            <Text style={styles.statNum}>{review.counts.saved_this_week}</Text>
-            <Text style={styles.caption}>Saved</Text>
-          </View>
-          <View style={styles.statPill}>
-            <Text style={styles.statNum}>{review.counts.alarms_next_week}</Text>
-            <Text style={styles.caption}>Next wk</Text>
-          </View>
+          {[
+            ['Completed', review.counts.completed],
+            ['Pending', review.counts.pending],
+            ['Saved', review.counts.saved_this_week],
+            ['Next wk', review.counts.alarms_next_week],
+          ].map(([label, val]) => (
+            <View key={String(label)} style={[styles.statPill, { backgroundColor: p.accentSoft }]}>
+              <Text style={[styles.statNum, { color: p.accent }]}>{val}</Text>
+              <Text style={[styles.caption, { color: p.textSecondary }]}>{label}</Text>
+            </View>
+          ))}
         </View>
       </SurfaceCard>
 
       <SurfaceCard style={styles.card}>
-        <Text style={styles.sectionTitle}>Suggested Priorities for Next Week</Text>
+        <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>
+          Suggested Priorities for Next Week
+        </Text>
         {review.suggested_priorities.length === 0 ? (
-          <Text style={styles.caption}>Your slate is clear for next week.</Text>
+          <Text style={[styles.caption, { color: p.textSecondary }]}>
+            Your slate is clear for next week.
+          </Text>
         ) : (
-          review.suggested_priorities.map((p) => (
-            <View key={p.id} style={styles.itemBox}>
-              <Text style={styles.itemTitle}>{p.title}</Text>
-              <Text style={styles.caption}>{p.reason}</Text>
+          review.suggested_priorities.map((item) => (
+            <View
+              key={item.id}
+              style={[
+                styles.itemBox,
+                { backgroundColor: p.inputBg, borderColor: p.glassBorder },
+              ]}
+            >
+              <Text style={[styles.itemTitle, { color: p.textPrimary }]}>{item.title}</Text>
+              <Text style={[styles.caption, { color: p.textSecondary }]}>{item.reason}</Text>
             </View>
           ))
         )}
       </SurfaceCard>
 
       <SurfaceCard style={styles.card}>
-        <Text style={styles.sectionTitle}>Still Pending ({review.pending_items.length})</Text>
+        <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>
+          Still Pending ({review.pending_items.length})
+        </Text>
         {review.pending_items.length === 0 ? (
-          <Text style={styles.caption}>No open follow-ups.</Text>
+          <Text style={[styles.caption, { color: p.textSecondary }]}>No open follow-ups.</Text>
         ) : (
           review.pending_items.map((m) => (
-            <View key={m.id} style={styles.itemBox}>
-              <Text style={styles.itemTitle}>{m.title}</Text>
-              <Text style={styles.caption}>{m.summary}</Text>
+            <View
+              key={m.id}
+              style={[
+                styles.itemBox,
+                { backgroundColor: p.inputBg, borderColor: p.glassBorder },
+              ]}
+            >
+              <Text style={[styles.itemTitle, { color: p.textPrimary }]}>{m.title}</Text>
+              <Text style={[styles.caption, { color: p.textSecondary }]}>{m.summary}</Text>
               <View style={styles.rowActions}>
-                <Button mode="text" compact onPress={() => handleMarkDone(m.id)}>
+                <Button mode="text" compact textColor={p.accent} onPress={() => handleMarkDone(m.id)}>
                   Mark Done
                 </Button>
                 <Button
                   mode="text"
                   compact
-                  textColor={theme.colors.danger}
+                  textColor={p.danger}
                   onPress={() => handleRemoveMemory(m.id)}
                 >
                   Remove
@@ -159,19 +178,29 @@ export function WeeklyReviewScreen() {
       </SurfaceCard>
 
       <SurfaceCard style={styles.card}>
-        <Text style={styles.sectionTitle}>Completed This Week ({review.completed_items.length})</Text>
+        <Text style={[styles.sectionTitle, { color: p.textPrimary }]}>
+          Completed This Week ({review.completed_items.length})
+        </Text>
         {review.completed_items.length === 0 ? (
-          <Text style={styles.caption}>No completed follow-ups logged this week yet.</Text>
+          <Text style={[styles.caption, { color: p.textSecondary }]}>
+            No completed follow-ups logged this week yet.
+          </Text>
         ) : (
           review.completed_items.map((m) => (
-            <View key={m.id} style={styles.itemBox}>
-              <Text style={styles.itemTitle}>{m.title}</Text>
-              <Text style={styles.caption}>{m.summary}</Text>
+            <View
+              key={m.id}
+              style={[
+                styles.itemBox,
+                { backgroundColor: p.inputBg, borderColor: p.glassBorder },
+              ]}
+            >
+              <Text style={[styles.itemTitle, { color: p.textPrimary }]}>{m.title}</Text>
+              <Text style={[styles.caption, { color: p.textSecondary }]}>{m.summary}</Text>
             </View>
           ))
         )}
-        <Divider />
-        <Button mode="text" icon="refresh" onPress={loadReview}>
+        <Divider style={{ backgroundColor: p.divider }} />
+        <Button mode="text" icon="refresh" textColor={p.accent} onPress={loadReview}>
           Refresh Weekly Review
         </Button>
       </SurfaceCard>
@@ -185,18 +214,12 @@ export function WeeklyReviewScreen() {
 
 const styles = StyleSheet.create({
   card: { gap: theme.spacing.sm },
-  sectionTitle: { ...theme.typography.titleMedium },
-  caption: { ...theme.typography.caption },
+  sectionTitle: { fontSize: 17, fontWeight: '700', lineHeight: 22 },
+  caption: { fontSize: 12, lineHeight: 17 },
   statsRow: { flexDirection: 'row', gap: theme.spacing.xs },
-  statPill: {
-    flex: 1,
-    alignItems: 'center',
-    backgroundColor: theme.colors.primarySoft,
-    paddingVertical: 10,
-    borderRadius: theme.radius.md,
-  },
-  statNum: { fontSize: 20, fontWeight: '700', color: theme.colors.primary },
-  itemBox: { backgroundColor: theme.colors.background, padding: 10, borderRadius: theme.radius.md, gap: 4 },
-  itemTitle: { fontSize: 14, fontWeight: '600', color: theme.colors.textPrimary },
+  statPill: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: theme.radius.md },
+  statNum: { fontSize: 20, fontWeight: '700' },
+  itemBox: { padding: 12, borderRadius: theme.radius.md, borderWidth: 1, gap: 4 },
+  itemTitle: { fontSize: 14, fontWeight: '600' },
   rowActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 4 },
 });

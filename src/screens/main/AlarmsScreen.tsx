@@ -17,6 +17,7 @@ import {
 } from '../../services/notifications';
 import { wsClient, WsConnectionState } from '../../api/wsClient';
 import { ApiError } from '../../types/contracts';
+import { useAppPalette } from '../../theme/useAppPalette';
 import { theme } from '../../theme';
 
 const REPEAT_OPTIONS: RepeatRule[] = ['none', 'daily', 'weekdays', 'weekly'];
@@ -28,6 +29,14 @@ const QUICK_OFFSETS_MIN = [
 ];
 
 export function AlarmsScreen() {
+  const p = useAppPalette();
+  const dialogStyle = {
+    backgroundColor: p.dialogBg,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: p.dialogBorder,
+  };
+
   const {
     alarms,
     isPreviewMode,
@@ -45,7 +54,6 @@ export function AlarmsScreen() {
   const [permStatus, setPermStatus] = useState<'granted' | 'denied' | 'undetermined'>('undetermined');
   const [wsState, setWsState] = useState<WsConnectionState>(wsClient.getState());
 
-  // Natural-language reminder state
   const [nlInput, setNlInput] = useState('');
   const [nlParsing, setNlParsing] = useState(false);
   const [nlResult, setNlResult] = useState<NaturalParseResult | null>(null);
@@ -53,7 +61,6 @@ export function AlarmsScreen() {
   const [nlFallbackMinutes, setNlFallbackMinutes] = useState('30');
   const [nlConflicts, setNlConflicts] = useState<AlarmConflict[]>([]);
 
-  // Standard Create / Edit Dialog
   const [modalOpen, setModalOpen] = useState(false);
   const [editingAlarm, setEditingAlarm] = useState<AlarmItem | null>(null);
   const [label, setLabel] = useState('');
@@ -94,13 +101,10 @@ export function AlarmsScreen() {
     if (!nlResult) return;
     const finalLabel = nlEditLabel.trim() || nlResult.label;
     let triggerIso = nlResult.trigger_at;
-
-    // If ambiguous or no time detected, use the user-confirmed minutes offset and check conflicts
     if (!triggerIso || nlResult.needs_clarification) {
       const mins = Math.max(1, parseInt(nlFallbackMinutes, 10) || 30);
       triggerIso = new Date(Date.now() + mins * 60_000).toISOString();
     }
-
     try {
       await createAlarm({
         label: finalLabel,
@@ -152,7 +156,6 @@ export function AlarmsScreen() {
       setSnackbar('Enter an alarm label.');
       return;
     }
-
     const triggerIso = new Date(Date.now() + mins * 60_000).toISOString();
     try {
       if (editingAlarm) {
@@ -211,38 +214,55 @@ export function AlarmsScreen() {
     );
   };
 
+  const syncOnline = wsState === 'connected';
+
   return (
     <ScreenContainer>
       <View style={styles.headerRow}>
-        <Text style={styles.screenTitle}>Alarms</Text>
-        <Chip compact icon={wsState === 'connected' ? 'wifi' : 'wifi-sync'}>
-          {wsState === 'connected' ? 'Live sync' : wsState}
+        <Text style={[styles.screenTitle, { color: p.textPrimary }]}>Alarms</Text>
+        <Chip
+          compact
+          icon={syncOnline ? 'wifi' : 'wifi-sync'}
+          style={{
+            backgroundColor: syncOnline ? p.successSoft : p.accentSoft,
+            borderColor: p.glassBorder,
+            borderWidth: 1,
+          }}
+          textStyle={{ color: syncOnline ? p.success : p.accent, fontWeight: '700', fontSize: 11 }}
+        >
+          {syncOnline ? 'Live sync' : wsState}
         </Chip>
       </View>
-      <Text style={styles.screenSubtitle}>
+      <Text style={[styles.screenSubtitle, { color: p.textSecondary }]}>
         Natural-language reminders, conflict checks, and 7-second alarm alerts.
       </Text>
 
-      {/* Sprint 1: Natural-Language Reminder Bar (Local Python dateparser) */}
       <SurfaceCard style={styles.nlCard}>
-        <Text style={styles.nlTitle}>Quick Natural Reminder (Local Python)</Text>
+        <Text style={[styles.nlTitle, { color: p.accent }]}>Quick Natural Reminder</Text>
         <View style={styles.nlRow}>
           <TextInput
             value={nlInput}
             onChangeText={setNlInput}
             placeholder='e.g. "Call Rahul tomorrow at 5 PM"'
+            placeholderTextColor={p.textMuted}
+            textColor={p.textPrimary}
+            outlineColor={p.glassBorder}
+            activeOutlineColor={p.accent}
             mode="outlined"
             dense
             disabled={nlParsing}
             onSubmitEditing={handleParseNatural}
-            style={styles.nlInput}
+            style={[styles.nlInput, { backgroundColor: p.inputBg }]}
           />
           <Button
             mode="contained"
+            buttonColor={p.accent}
+            textColor="#FFFFFF"
             compact
             loading={nlParsing}
             disabled={nlParsing || !nlInput.trim()}
             onPress={handleParseNatural}
+            style={styles.parseBtn}
           >
             Parse
           </Button>
@@ -250,8 +270,8 @@ export function AlarmsScreen() {
       </SurfaceCard>
 
       {permStatus !== 'granted' ? (
-        <SurfaceCard style={styles.permCard}>
-          <Text style={styles.permText}>
+        <SurfaceCard style={[styles.permCard, { backgroundColor: p.warningSoft, borderColor: p.warning }]}>
+          <Text style={[styles.permText, { color: p.textPrimary }]}>
             Notification permission is {permStatus}. Enable notifications so alarms ring on your phone.
           </Text>
           <Button mode="contained-tonal" compact onPress={handleRequestPermission}>
@@ -263,6 +283,8 @@ export function AlarmsScreen() {
       <View style={styles.topBtnRow}>
         <Button
           mode="contained"
+          buttonColor={p.accent}
+          textColor="#FFFFFF"
           icon="alarm-plus"
           onPress={handleOpenCreate}
           style={styles.flexBtn}
@@ -271,9 +293,10 @@ export function AlarmsScreen() {
         </Button>
         <Button
           mode="outlined"
+          textColor={p.accent}
           icon="bell-ring-outline"
           onPress={handleTestNotification}
-          style={styles.flexBtn}
+          style={[styles.flexBtn, { borderColor: p.glassBorder, backgroundColor: p.surfaceSolid }]}
         >
           Test (5s)
         </Button>
@@ -311,23 +334,22 @@ export function AlarmsScreen() {
       )}
 
       <Portal>
-        {/* Natural Reminder Confirmation & Conflict Dialog */}
-        <Dialog visible={Boolean(nlResult)} onDismiss={() => setNlResult(null)}>
+        <Dialog style={dialogStyle} visible={Boolean(nlResult)} onDismiss={() => setNlResult(null)}>
           <Dialog.Title>Confirm Reminder</Dialog.Title>
           <Dialog.Content style={styles.dialogContent}>
             <TextInput
               label="Reminder Task"
               value={nlEditLabel}
               onChangeText={setNlEditLabel}
-              mode="outlined"
+              mode="outlined" textColor={p.textPrimary} outlineColor={p.dialogBorder} activeOutlineColor={p.accent} style={{ backgroundColor: p.dialogInputBg }}
             />
             {nlResult?.local_display && !nlResult.needs_clarification ? (
-              <Text style={styles.parsedTime}>
+              <Text style={[styles.parsedTime, { color: p.success }]}>
                 Scheduled for: {nlResult.local_display}
               </Text>
             ) : (
               <>
-                <Text style={styles.warnText}>
+                <Text style={[styles.warnText, { color: p.warning }]}>
                   {nlResult?.clarification_reason || 'Please confirm the exact time below:'}
                 </Text>
                 <TextInput
@@ -335,16 +357,16 @@ export function AlarmsScreen() {
                   value={nlFallbackMinutes}
                   onChangeText={setNlFallbackMinutes}
                   keyboardType="number-pad"
-                  mode="outlined"
+                  mode="outlined" textColor={p.textPrimary} outlineColor={p.dialogBorder} activeOutlineColor={p.accent} style={{ backgroundColor: p.dialogInputBg }}
                 />
               </>
             )}
 
             {nlConflicts.length > 0 ? (
-              <View style={styles.conflictBox}>
-                <Text style={styles.conflictTitle}>Schedule Conflict Detected:</Text>
+              <View style={[styles.conflictBox, { backgroundColor: p.dangerSoft }]}>
+                <Text style={[styles.conflictTitle, { color: p.danger }]}>Schedule Conflict Detected:</Text>
                 {nlConflicts.map((c) => (
-                  <Text key={c.id} style={styles.conflictItem}>
+                  <Text key={c.id} style={[styles.conflictItem, { color: p.textPrimary }]}>
                     • Clashes with "{c.label}" ({new Date(c.trigger_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
                   </Text>
                 ))}
@@ -353,19 +375,13 @@ export function AlarmsScreen() {
           </Dialog.Content>
           <Dialog.Actions>
             <Button onPress={() => setNlResult(null)}>Cancel</Button>
-            <Button
-              mode="contained"
-              loading={isCreating}
-              disabled={isCreating}
-              onPress={handleConfirmNaturalReminder}
-            >
+            <Button mode="contained" loading={isCreating} disabled={isCreating} onPress={handleConfirmNaturalReminder}>
               Confirm & Save
             </Button>
           </Dialog.Actions>
         </Dialog>
 
-        {/* Standard Create / Edit Alarm Dialog */}
-        <Dialog visible={modalOpen} onDismiss={() => setModalOpen(false)}>
+        <Dialog style={dialogStyle} visible={modalOpen} onDismiss={() => setModalOpen(false)}>
           <Dialog.Title>{editingAlarm ? 'Edit Alarm' : 'Create Alarm'}</Dialog.Title>
           <Dialog.Content style={styles.dialogContent}>
             <TextInput
@@ -373,9 +389,9 @@ export function AlarmsScreen() {
               placeholder="e.g., Partnership Meeting (5h ahead)"
               value={label}
               onChangeText={setLabel}
-              mode="outlined"
+              mode="outlined" textColor={p.textPrimary} outlineColor={p.dialogBorder} activeOutlineColor={p.accent} style={{ backgroundColor: p.dialogInputBg }}
             />
-            <Text style={styles.fieldLabel}>Ring in (minutes from now)</Text>
+            <Text style={[styles.fieldLabel, { color: p.textSecondary }]}>Ring in (minutes from now)</Text>
             <View style={styles.chipRow}>
               {QUICK_OFFSETS_MIN.map((opt) => (
                 <Chip
@@ -393,9 +409,9 @@ export function AlarmsScreen() {
               value={minutesFromNow}
               onChangeText={setMinutesFromNow}
               keyboardType="number-pad"
-              mode="outlined"
+              mode="outlined" textColor={p.textPrimary} outlineColor={p.dialogBorder} activeOutlineColor={p.accent} style={{ backgroundColor: p.dialogInputBg }}
             />
-            <Text style={styles.fieldLabel}>Repeat</Text>
+            <Text style={[styles.fieldLabel, { color: p.textSecondary }]}>Repeat</Text>
             <View style={styles.chipRow}>
               {REPEAT_OPTIONS.map((rule) => (
                 <Chip
@@ -417,117 +433,63 @@ export function AlarmsScreen() {
           </Dialog.Actions>
         </Dialog>
 
-        <Dialog visible={Boolean(deleteTarget)} onDismiss={() => setDeleteTarget(null)}>
+        <Dialog style={dialogStyle} visible={Boolean(deleteTarget)} onDismiss={() => setDeleteTarget(null)}>
           <Dialog.Title>Delete alarm?</Dialog.Title>
           <Dialog.Content>
-            <Text style={styles.dialogBody}>
+            <Text style={[styles.dialogBody, { color: p.textPrimary }]}>
               Delete "{deleteTarget?.label}"? Its scheduled notification will be cancelled.
             </Text>
           </Dialog.Content>
           <Dialog.Actions>
             <Button onPress={() => setDeleteTarget(null)}>Cancel</Button>
-            <Button mode="contained" buttonColor={theme.colors.danger} onPress={handleConfirmDelete}>
+            <Button mode="contained" buttonColor={p.danger} onPress={handleConfirmDelete}>
               Delete
             </Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>
 
-      <Snackbar visible={Boolean(snackbar)} onDismiss={() => setSnackbar('')} duration={3000}>
-        {snackbar}
-      </Snackbar>
+      <Portal>
+        <Snackbar
+          visible={Boolean(snackbar)}
+          onDismiss={() => setSnackbar('')}
+          duration={3000}
+          wrapperStyle={{ bottom: 92, zIndex: 999 }}
+          style={{
+            backgroundColor: p.isDark ? '#1B2740' : '#17233B',
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: p.dialogBorder,
+          }}
+        >
+          <Text style={{ color: '#F3F6FF', fontSize: 13 }}>{snackbar}</Text>
+        </Snackbar>
+      </Portal>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  screenTitle: {
-    ...theme.typography.titleLarge,
-  },
-  screenSubtitle: {
-    ...theme.typography.body,
-  },
-  nlCard: {
-    gap: theme.spacing.xs,
-  },
-  nlTitle: {
-    ...theme.typography.caption,
-    fontWeight: '700',
-    color: theme.colors.primary,
-    textTransform: 'uppercase',
-  },
-  nlRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-  },
-  nlInput: {
-    flex: 1,
-    backgroundColor: theme.colors.surfaceSolid,
-  },
-  permCard: {
-    backgroundColor: theme.colors.warningSoft,
-    gap: theme.spacing.sm,
-  },
-  permText: {
-    ...theme.typography.body,
-    color: theme.colors.textPrimary,
-  },
-  topBtnRow: {
-    flexDirection: 'row',
-    gap: theme.spacing.sm,
-  },
-  flexBtn: {
-    flex: 1,
-    borderRadius: theme.radius.md,
-  },
-  list: {
-    gap: theme.spacing.md,
-  },
-  dialogContent: {
-    gap: theme.spacing.sm,
-  },
-  parsedTime: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: theme.colors.success,
-  },
-  warnText: {
-    fontSize: 12,
-    color: theme.colors.warning,
-  },
-  conflictBox: {
-    backgroundColor: theme.colors.dangerSoft,
-    padding: theme.spacing.sm,
-    borderRadius: theme.radius.md,
-    gap: 4,
-  },
-  conflictTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.danger,
-  },
-  conflictItem: {
-    fontSize: 12,
-    color: theme.colors.textPrimary,
-  },
-  fieldLabel: {
-    ...theme.typography.caption,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  dialogBody: {
-    ...theme.typography.body,
-    color: theme.colors.textPrimary,
-  },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  screenTitle: { fontSize: 26, fontWeight: '700', letterSpacing: -0.3 },
+  screenSubtitle: { fontSize: 14, lineHeight: 20 },
+  nlCard: { gap: theme.spacing.sm },
+  nlTitle: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  nlRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  nlInput: { flex: 1 },
+  parseBtn: { borderRadius: 12 },
+  permCard: { gap: theme.spacing.sm },
+  permText: { fontSize: 13, lineHeight: 19 },
+  topBtnRow: { flexDirection: 'row', gap: theme.spacing.sm },
+  flexBtn: { flex: 1, borderRadius: 14 },
+  list: { gap: theme.spacing.md },
+  dialogContent: { gap: theme.spacing.sm },
+  parsedTime: { fontSize: 13, fontWeight: '700' },
+  warnText: { fontSize: 12, fontWeight: '600' },
+  conflictBox: { padding: theme.spacing.sm, borderRadius: theme.radius.md, gap: 4 },
+  conflictTitle: { fontSize: 12, fontWeight: '700' },
+  conflictItem: { fontSize: 12 },
+  fieldLabel: { fontSize: 12, fontWeight: '700', marginTop: 2 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  dialogBody: { fontSize: 14, lineHeight: 20 },
 });

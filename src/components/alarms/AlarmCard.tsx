@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Switch, Text } from 'react-native-paper';
 import { SurfaceCard } from '../SurfaceCard';
 import { AlarmItem } from '../../api/schemas/alarm.schema';
+import { useAppPalette } from '../../theme/useAppPalette';
 import { theme } from '../../theme';
 
 interface AlarmCardProps {
@@ -27,6 +28,7 @@ export function AlarmCard({
   onEdit,
   onDelete,
 }: AlarmCardProps) {
+  const p = useAppPalette();
   const triggerDate = new Date(alarm.trigger_at);
   const timeText = Number.isNaN(triggerDate.getTime())
     ? alarm.trigger_at
@@ -39,8 +41,8 @@ export function AlarmCard({
     <SurfaceCard style={[styles.card, !alarm.enabled ? styles.disabledCard : undefined]}>
       <View style={styles.topRow}>
         <View style={styles.timeBlock}>
-          <Text style={styles.timeText}>{timeText}</Text>
-          {dateText ? <Text style={styles.dateText}>{dateText}</Text> : null}
+          <Text style={[styles.timeText, { color: p.textPrimary }]}>{timeText}</Text>
+          {dateText ? <Text style={[styles.dateText, { color: p.textSecondary }]}>{dateText}</Text> : null}
         </View>
         <Switch
           value={alarm.enabled}
@@ -49,31 +51,27 @@ export function AlarmCard({
         />
       </View>
 
-      <Text style={styles.label}>{alarm.label}</Text>
+      <Text style={[styles.label, { color: p.textPrimary }]}>{alarm.label}</Text>
 
       <View style={styles.metaRow}>
-        <View style={styles.pill}>
-          <Text style={styles.pillText}>{REPEAT_LABELS[alarm.repeat_rule] || alarm.repeat_rule}</Text>
+        <View style={[styles.pill, { backgroundColor: p.metricBoxBg }]}>
+          <Text style={[styles.pillText, { color: p.textSecondary }]}>
+            {REPEAT_LABELS[alarm.repeat_rule] || alarm.repeat_rule}
+          </Text>
         </View>
-        <View style={styles.pill}>
-          <Text style={styles.pillText}>{alarm.channel.toUpperCase()}</Text>
+        <View style={[styles.pill, { backgroundColor: p.metricBoxBg }]}>
+          <Text style={[styles.pillText, { color: p.textSecondary }]}>{alarm.channel.toUpperCase()}</Text>
         </View>
-        <View style={[styles.pill, styles.statusPill]}>
-          <Text style={styles.statusText}>{alarm.status.toUpperCase()}</Text>
+        <View style={[styles.pill, { backgroundColor: p.accentSoft }]}>
+          <Text style={[styles.pillText, { color: p.accent }]}>{alarm.status.toUpperCase()}</Text>
         </View>
       </View>
 
-      <View style={styles.actionsRow}>
-        <Button mode="text" compact disabled={busy} onPress={() => onEdit(alarm)}>
+      <View style={[styles.actionsRow, { borderTopColor: p.divider }]}>
+        <Button mode="text" compact textColor={p.accent} disabled={busy} onPress={() => onEdit(alarm)}>
           Edit
         </Button>
-        <Button
-          mode="text"
-          compact
-          disabled={busy}
-          textColor={theme.colors.danger}
-          onPress={() => onDelete(alarm)}
-        >
+        <Button mode="text" compact disabled={busy} textColor={p.danger} onPress={() => onDelete(alarm)}>
           Delete
         </Button>
       </View>
@@ -82,65 +80,21 @@ export function AlarmCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: theme.spacing.xs,
-  },
-  disabledCard: {
-    opacity: 0.65,
-  },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  timeBlock: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: theme.spacing.sm,
-  },
-  timeText: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  dateText: {
-    ...theme.typography.caption,
-    color: theme.colors.textSecondary,
-  },
-  label: {
-    ...theme.typography.titleSmall,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 2,
-  },
-  pill: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.background,
-  },
-  pillText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: theme.colors.textSecondary,
-  },
-  statusPill: {
-    backgroundColor: theme.colors.primarySoft,
-  },
-  statusText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
+  card: { gap: theme.spacing.xs },
+  disabledCard: { opacity: 0.65 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  timeBlock: { flexDirection: 'row', alignItems: 'baseline', gap: theme.spacing.sm },
+  timeText: { fontSize: 24, fontWeight: '700' },
+  dateText: { fontSize: 12, fontWeight: '500' },
+  label: { fontSize: 15, fontWeight: '600' },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
+  pill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: theme.radius.pill },
+  pillText: { fontSize: 10, fontWeight: '700' },
   actionsRow: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
     gap: theme.spacing.xs,
     borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
     paddingTop: theme.spacing.xs,
     marginTop: theme.spacing.xs,
   },

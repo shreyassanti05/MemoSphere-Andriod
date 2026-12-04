@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
-export const FollowUpStatusSchema = z.enum(['none', 'pending', 'completed', 'postponed']);
+export const FollowUpStatusSchema = z.enum([
+  'none',
+  'pending',
+  'completion_suspected',
+  'completed',
+  'postponed',
+  'reopened',
+  'cancelled',
+]);
 export type FollowUpStatus = z.infer<typeof FollowUpStatusSchema>;
 
 export const LifeAreaSchema = z.enum([

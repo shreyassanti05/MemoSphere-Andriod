@@ -7,37 +7,48 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AmbientAurora } from './ui/AmbientAurora';
+import { useAppPalette } from '../theme/useAppPalette';
 import { theme } from '../theme';
 
 interface ScreenContainerProps {
   children: React.ReactNode;
   scrollable?: boolean;
+  hasTabBar?: boolean;
   style?: ViewStyle;
 }
 
 export function ScreenContainer({
   children,
   scrollable = true,
+  hasTabBar = true,
   style,
 }: ScreenContainerProps) {
+  const p = useAppPalette();
+  const insets = useSafeAreaInsets();
+  const bottomPad = hasTabBar ? 112 + insets.bottom : 32 + insets.bottom;
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: p.bg }]} edges={['top', 'left', 'right']}>
+      <AmbientAurora />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 12}
       >
         {scrollable ? (
           <ScrollView
-            contentContainerStyle={[styles.scrollContent, style]}
+            contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }, style]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
             {children}
           </ScrollView>
         ) : (
-          <View style={[styles.flex, styles.padded, style]}>{children}</View>
+          <View style={[styles.flex, styles.padded, { paddingBottom: bottomPad }, style]}>
+            {children}
+          </View>
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -47,7 +58,7 @@ export function ScreenContainer({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    overflow: 'hidden',
   },
   flex: {
     flex: 1,

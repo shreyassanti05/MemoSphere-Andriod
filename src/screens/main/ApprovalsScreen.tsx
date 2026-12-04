@@ -10,9 +10,18 @@ import { DetectionGroupCard } from '../../components/approvals/DetectionGroupCar
 import { useApprovals } from '../../features/approvals/hooks/useApprovals';
 import { SuggestedAction } from '../../api/schemas/approval.schema';
 import { ApiError } from '../../types/contracts';
+import { useAppPalette } from '../../theme/useAppPalette';
 import { theme } from '../../theme';
 
 export function ApprovalsScreen() {
+  const p = useAppPalette();
+  const dialogStyle = {
+    backgroundColor: p.dialogBg,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: p.dialogBorder,
+  };
+
   const {
     detections,
     isPreviewMode,
@@ -123,12 +132,12 @@ export function ApprovalsScreen() {
   return (
     <ScreenContainer>
       <View style={styles.headerRow}>
-        <Text style={styles.screenTitle}>Approvals</Text>
-        <Button mode="text" compact icon="refresh" onPress={() => refetch()}>
+        <Text style={[styles.screenTitle, { color: p.textPrimary }]}>Approvals</Text>
+        <Button mode="text" compact textColor={p.accent} icon="refresh" onPress={() => refetch()}>
           Refresh
         </Button>
       </View>
-      <Text style={styles.screenSubtitle}>
+      <Text style={[styles.screenSubtitle, { color: p.textSecondary }]}>
         Review every suggested action before MemoSphere saves or schedules anything.
       </Text>
 
@@ -175,11 +184,10 @@ export function ApprovalsScreen() {
       )}
 
       <Portal>
-        {/* Approve Confirmation Dialog */}
-        <Dialog visible={Boolean(approveTarget)} onDismiss={() => setApproveTarget(null)}>
+        <Dialog style={dialogStyle} visible={Boolean(approveTarget)} onDismiss={() => setApproveTarget(null)}>
           <Dialog.Title>Approve suggested action?</Dialog.Title>
           <Dialog.Content>
-            <Text style={styles.dialogBody}>
+            <Text style={[styles.dialogBody, { color: p.textPrimary }]}>
               Confirm approving "{approveTarget?.title}". No external message or email is sent automatically.
             </Text>
           </Dialog.Content>
@@ -191,25 +199,19 @@ export function ApprovalsScreen() {
           </Dialog.Actions>
         </Dialog>
 
-        {/* Edit Suggestion Dialog (preserves separate Approve step) */}
-        <Dialog visible={Boolean(editTarget)} onDismiss={() => setEditTarget(null)}>
+        <Dialog style={dialogStyle} visible={Boolean(editTarget)} onDismiss={() => setEditTarget(null)}>
           <Dialog.Title>Edit Suggested Action</Dialog.Title>
           <Dialog.Content style={styles.dialogContent}>
-            <TextInput
-              label="Action Title"
-              value={editTitle}
-              onChangeText={setEditTitle}
-              mode="outlined"
-            />
+            <TextInput label="Action Title" value={editTitle} onChangeText={setEditTitle} mode="outlined" textColor={p.textPrimary} outlineColor={p.dialogBorder} activeOutlineColor={p.accent} style={{ backgroundColor: p.dialogInputBg }} />
             <TextInput
               label="Proposed Details"
               value={editDescription}
               onChangeText={setEditDescription}
-              mode="outlined"
+              mode="outlined" textColor={p.textPrimary} outlineColor={p.dialogBorder} activeOutlineColor={p.accent} style={{ backgroundColor: p.dialogInputBg }}
               multiline
               numberOfLines={3}
             />
-            <Text style={styles.editNote}>
+            <Text style={[styles.editNote, { color: p.textSecondary }]}>
               Saving updates the pending suggestion. Tap Approve afterward to confirm execution.
             </Text>
           </Dialog.Content>
@@ -221,66 +223,55 @@ export function ApprovalsScreen() {
           </Dialog.Actions>
         </Dialog>
 
-        {/* Reject Confirmation Dialog */}
-        <Dialog visible={Boolean(rejectTarget)} onDismiss={() => setRejectTarget(null)}>
+        <Dialog style={dialogStyle} visible={Boolean(rejectTarget)} onDismiss={() => setRejectTarget(null)}>
           <Dialog.Title>Reject suggestion?</Dialog.Title>
           <Dialog.Content style={styles.dialogContent}>
-            <Text style={styles.dialogBody}>
+            <Text style={[styles.dialogBody, { color: p.textPrimary }]}>
               "{rejectTarget?.title}" will be marked rejected and removed from your pending queue.
             </Text>
             <TextInput
               label="Reason (optional)"
               value={rejectReason}
               onChangeText={setRejectReason}
-              mode="outlined"
+              mode="outlined" textColor={p.textPrimary} outlineColor={p.dialogBorder} activeOutlineColor={p.accent} style={{ backgroundColor: p.dialogInputBg }}
             />
           </Dialog.Content>
           <Dialog.Actions>
             <Button onPress={() => setRejectTarget(null)}>Cancel</Button>
-            <Button
-              mode="contained"
-              buttonColor={theme.colors.danger}
-              onPress={handleConfirmReject}
-            >
+            <Button mode="contained" buttonColor={p.danger} onPress={handleConfirmReject}>
               Reject
             </Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>
 
-      <Snackbar visible={Boolean(snackbar)} onDismiss={() => setSnackbar('')} duration={2800}>
-        {snackbar}
-      </Snackbar>
+      <Portal>
+        <Snackbar
+          visible={Boolean(snackbar)}
+          onDismiss={() => setSnackbar('')}
+          duration={2800}
+          wrapperStyle={{ bottom: 92, zIndex: 999 }}
+          style={{
+            backgroundColor: p.isDark ? '#1B2740' : '#17233B',
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: p.dialogBorder,
+          }}
+        >
+          <Text style={{ color: '#F3F6FF', fontSize: 13 }}>{snackbar}</Text>
+        </Snackbar>
+      </Portal>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  screenTitle: {
-    ...theme.typography.titleLarge,
-  },
-  screenSubtitle: {
-    ...theme.typography.body,
-  },
-  emptyCard: {
-    gap: theme.spacing.sm,
-  },
-  list: {
-    gap: theme.spacing.md,
-  },
-  dialogContent: {
-    gap: theme.spacing.sm,
-  },
-  dialogBody: {
-    ...theme.typography.body,
-    color: theme.colors.textPrimary,
-  },
-  editNote: {
-    ...theme.typography.caption,
-  },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  screenTitle: { fontSize: 26, fontWeight: '700', letterSpacing: -0.3 },
+  screenSubtitle: { fontSize: 14, lineHeight: 20 },
+  emptyCard: { gap: theme.spacing.sm },
+  list: { gap: theme.spacing.md },
+  dialogContent: { gap: theme.spacing.sm },
+  dialogBody: { fontSize: 14, lineHeight: 20 },
+  editNote: { fontSize: 12 },
 });
